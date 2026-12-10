@@ -1,0 +1,32 @@
+[
+  {
+    "id": "E2E-PC-001",
+    "module": "阶段4题库闭环",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "家长题库应显示来源与审核标签，并可审发布",
+    "input": { "path": "/dashboard/questions", "flow": "review" },
+    "expected": { "visibleText": ["开源题库", "待审核", "待复核"], "afterActionText": "教师已审核" }
+  },
+  {
+    "id": "E2E-PC-002",
+    "module": "阶段4题库闭环",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "导入页应提供题包入口并展示导入结果摘要",
+    "input": { "path": "/dashboard/questions/import", "flow": "datasetImport" },
+    "expected": { "visibleText": ["开源题包导入", "题包文件"], "afterActionText": "新增 1 题" }
+  },
+  {
+    "id": "E2E-PC-003",
+    "module": "阶段4题库闭环",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "学生无解析题应可生成解析并显示待确认标识",
+    "input": { "path": "/student/review", "flow": "studentAnalysis" },
+    "expected": { "visibleText": ["这道题还没有解析", "生成 AI 解析"], "afterActionText": "AI 生成，待老师确认" }
+  }
+]

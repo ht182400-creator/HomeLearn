@@ -7,6 +7,7 @@ import { QuestionForm } from "@/components/dashboard/question-form";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import type { QuestionType } from "@/lib/validators/question";
 
 interface PageProps {
   params: { id: string };
@@ -77,7 +78,10 @@ export default async function EditQuestionPage({ params }: PageProps) {
 
   const initialData = {
     content: contentStr,
-    type: question.type,
+    // DB 中保留旧枚举值（COMPOSITION/READING/LISTENING），表单仅支持当前题型
+    type: (question.type === 'COMPOSITION' || question.type === 'READING' || question.type === 'LISTENING'
+      ? 'OTHER'
+      : question.type) as QuestionType,
     subjectId: question.subjectId,
     gradeId: question.grade || undefined,
     difficulty: difficultyValue as "EASY" | "MEDIUM" | "HARD",

@@ -23,7 +23,8 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
     where: {
       id: params.sessionId,
       child: {
-        parentId: session?.user?.id,
+        // ChildAccount 通过 userId 关联家长 User；parentId 不是其字段
+        user: { id: session?.user?.id },
       },
     },
     include: {
@@ -57,8 +58,8 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
     // 获取题目（排除已回答的）
     const sessionQuestions = await prisma.question.findMany({
       where: {
-        subjectId: practiceSession.subjectId,
-        creatorId: session?.user?.id,
+        subjectId: practiceSession.subjectId ?? undefined,
+        userId: session?.user?.id,
       },
       select: {
         id: true,
@@ -77,8 +78,8 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
       sessionId={params.sessionId}
       questions={questions}
       childId={practiceSession.child.id}
-      childName={practiceSession.child.name}
-      subjectName={practiceSession.subject.name}
+      childName={practiceSession.child.nickname}
+      subjectName={practiceSession.subject?.name ?? '通用'}
     />
   );
 }

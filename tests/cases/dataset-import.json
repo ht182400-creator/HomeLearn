@@ -1,0 +1,513 @@
+[
+  {
+    "id": "DATA-001",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "合法 TAL 记录应归一化为单选题",
+    "input": {
+      "record": {
+        "queId": "q-001",
+        "problem": "若 x^2 - 5x + 6 = 0，则 x 的和是多少？",
+        "answer_option_list": [[{ "aoVal": "A", "content": "3" }, { "aoVal": "B", "content": "5" }]],
+        "answer_analysis": ["由韦达定理可知两根之和为 5。"],
+        "answer_value": "B",
+        "difficulty": "2",
+        "knowledge_point_routes": ["初中->方程->韦达定理"]
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "TAL_SCQ5K_CN:q-001",
+      "type": "SINGLE_CHOICE",
+      "difficulty": 3,
+      "answer": "B",
+      "hasAnalysis": true,
+      "hasOptions": true
+    }
+  },
+  {
+    "id": "DATA-002",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "缺少题干的记录应跳过",
+    "input": {
+      "record": { "queId": "q-002", "answer_value": "A" }
+    },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "DATA-003",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "缺少原始 ID 的记录应跳过",
+    "input": {
+      "record": { "problem": "题目", "answer_value": "A" }
+    },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "DATA-004",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "非法难度应回落为默认值 3",
+    "input": {
+      "record": {
+        "qid": "q-004",
+        "problem": "题目",
+        "answer_value": "A",
+        "answer_analysis": "字符串解析",
+        "difficulty": "unknown"
+      }
+    },
+    "expected": { "valid": true, "difficulty": 3 }
+  },
+  {
+    "id": "DATA-005",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超出范围的难度应截断到 5",
+    "input": {
+      "record": {
+        "qid": "q-005",
+        "problem": "题目",
+        "answer_value": "A",
+        "difficulty": 99
+      }
+    },
+    "expected": { "valid": true, "difficulty": 5 }
+  },
+  {
+    "id": "DATA-006",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "安全测试",
+    "description": "外部题干中的 HTML 应被转义",
+    "input": {
+      "record": {
+        "qid": "q-006",
+        "problem": "<script>alert(1)</script>",
+        "answer_value": "A",
+        "answer_analysis": ["<b>解析</b>"]
+      }
+    },
+    "expected": {
+      "valid": true,
+      "difficulty": 3,
+      "notContain": "<script>",
+      "contains": "&lt;script&gt;"
+    }
+  },
+  {
+    "id": "DATA-007",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "TAL-SCQ5K-CN 应标记为可商用",
+    "input": { "datasetSourceId": "TAL_SCQ5K_CN" },
+    "expected": { "license": "MIT", "allowCommercial": true, "internalOnly": false }
+  },
+  {
+    "id": "DATA-008",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "负面测试",
+    "description": "NC 数据集禁止导入正式题库",
+    "input": { "datasetSourceId": "C_EVAL" },
+    "expected": { "error": "禁止导入正式题库" }
+  },
+  {
+    "id": "DATA-009",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "错误推测",
+    "description": "未知数据集来源应拒绝",
+    "input": { "datasetSourceId": "UNKNOWN_DATASET" },
+    "expected": { "error": "未知数据集来源" }
+  },
+  {
+    "id": "DATA-010",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "导入服务应完成去重、限额、已存在过滤与分批写入",
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN",
+      "limit": 3,
+      "batchSize": 2,
+      "existingKeys": ["TAL_SCQ5K_CN:q-002"],
+      "rawRecords": [
+        { "qid": "q-001", "problem": "题一", "answer_value": "A" },
+        { "qid": "q-001", "problem": "题一重复", "answer_value": "A" },
+        { "qid": "q-002", "problem": "题二", "answer_value": "B" },
+        { "qid": "q-003", "problem": "题三超限", "answer_value": "C" }
+      ]
+    },
+    "expected": {
+      "scanned": 4,
+      "normalized": 2,
+      "duplicates": 1,
+      "existing": 1,
+      "limited": 1,
+      "imported": 1,
+      "batches": 1
+    }
+  },
+  {
+    "id": "DATA-011",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "批量写库失败应记录错误而不吞异常",
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN",
+      "createFails": true,
+      "rawRecords": [
+        { "qid": "q-011", "problem": "题目", "answer_value": "A" }
+      ]
+    },
+    "expected": { "imported": 0, "batches": 1, "errorContains": "批量写入失败" }
+  },
+  {
+    "id": "DATA-012",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "适配器异常应被收集为导入错误",
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN",
+      "adapterThrows": true,
+      "rawRecords": [{ "qid": "q-012" }]
+    },
+    "expected": { "normalized": 0, "errors": 1, "errorContains": "adapter boom" }
+  },
+  {
+    "id": "DATA-013",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "全部题目已存在时不应写库",
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN",
+      "existingKeys": ["TAL_SCQ5K_CN:q-013"],
+      "rawRecords": [
+        { "qid": "q-013", "problem": "题目", "answer_value": "A" }
+      ]
+    },
+    "expected": { "normalized": 1, "existing": 1, "imported": 0, "batches": 0 }
+  },
+  {
+    "id": "DATA-014",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "非对象原始记录应被适配器跳过",
+    "input": { "record": null },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "DATA-015",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "非法 batchSize 应拒绝",
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN",
+      "batchSize": 0,
+      "rawRecords": []
+    },
+    "expected": { "error": "batchSize 必须是正整数" }
+  },
+  {
+    "id": "DATA-016",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "Ape210K 官方字段应归一化为计算题",
+    "input": {
+      "record": {
+        "id": "254761",
+        "original_text": "小王要将150千克含药量20%的农药稀释成含药量5%的药水.需要加水多少千克?",
+        "ans": "450",
+        "equation": "x=150*20%/5%-150"
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "APE210K:254761",
+      "type": "CALCULATION",
+      "difficulty": 3,
+      "license": "UNCONFIRMED",
+      "contentContains": "小王要将150千克",
+      "answerContains": "450",
+      "analysisContains": "解题方程"
+    }
+  },
+  {
+    "id": "DATA-017",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "Ape210K 社区转换版别名应被兼容",
+    "input": {
+      "record": {
+        "id": 325488,
+        "question_chinese": "一个圆形花坛的半径是4米,现在要扩建花坛,将半径增加1米,这时花坛的占地面积增加了多少米**2.",
+        "result": "28.26",
+        "chain": "3.14*(4+1)**2-3.14*4**2"
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "APE210K:325488",
+      "type": "CALCULATION",
+      "difficulty": 3,
+      "license": "UNCONFIRMED",
+      "contentContains": "圆形花坛",
+      "answerContains": "28.26",
+      "analysisContains": "3.14"
+    }
+  },
+  {
+    "id": "DATA-018",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "Ape210K 缺少题干应返回 null",
+    "input": { "record": { "id": "bad", "ans": "1" } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "DATA-019",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "负面测试",
+    "description": "Ape210K 数据许可未明确，禁止导入正式题库",
+    "input": {
+      "datasetSourceId": "APE210K",
+      "rawRecords": [{ "id": "254761", "original_text": "题目", "ans": "450" }]
+    },
+    "expected": { "error": "禁止导入正式题库" }
+  },
+  {
+    "id": "DATA-020",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "CMATH 官方字段应生成稳定内容哈希 sourceKey",
+    "input": {
+      "record": {
+        "grade": 1,
+        "question": "妈咪买了3盒茶叶,一盒茶叶有6小包,一共买了多少小包茶叶?",
+        "golden": "18",
+        "reasoning_step": 1,
+        "num_digits": 2
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "CMATH:7b5543dbc067ad06",
+      "type": "CALCULATION",
+      "difficulty": 1,
+      "license": "CC BY 4.0",
+      "grade": 1,
+      "reasoningStep": 1,
+      "numDigits": 2,
+      "contentContains": "茶叶",
+      "answerContains": "18"
+    }
+  },
+  {
+    "id": "DATA-021",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "CMATH 社区别名应使用显式 ID 且无解析",
+    "input": {
+      "record": {
+        "id": "cmath-alias-1",
+        "problem": "米米摘了32个桃,淘淘比米米多8个,奇奇比淘淘多5个,奇奇摘了多少个桃?",
+        "final_answer": "45",
+        "reasoning_steps": 2
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "CMATH:cmath-alias-1",
+      "type": "CALCULATION",
+      "difficulty": 2,
+      "license": "CC BY 4.0",
+      "contentContains": "米米",
+      "answerContains": "45",
+      "analysisAbsent": true
+    }
+  },
+  {
+    "id": "DATA-022",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "CMATH 缺少答案应返回 null",
+    "input": { "record": { "grade": 2, "question": "一道题" } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "DATA-023",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "CMATH 应允许导入并保留 CC BY 4.0 署名元数据",
+    "input": {
+      "datasetSourceId": "CMATH",
+      "limit": 2,
+      "batchSize": 1,
+      "rawRecords": [
+        {
+          "grade": 1,
+          "question": "妈咪买了3盒茶叶,一盒茶叶有6小包,一共买了多少小包茶叶?",
+          "golden": "18",
+          "reasoning_step": 1
+        },
+        {
+          "grade": 1,
+          "question": "米米摘了32个桃,淘淘比米米多8个,奇奇比淘淘多5个,奇奇摘了多少个桃?",
+          "golden": "45",
+          "reasoning_step": 2
+        }
+      ]
+    },
+    "expected": {
+      "scanned": 2,
+      "normalized": 2,
+      "imported": 2,
+      "batches": 2,
+      "license": "CC BY 4.0",
+      "type": "CALCULATION"
+    }
+  },
+  {
+    "id": "DATA-024",
+    "module": "数据集文件解析",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "扩展名为 .json 的逐行 JSON 应能解析（Ape210K 官方格式）",
+    "input": {
+      "filePath": "train.ape.json",
+      "content": "{\"id\":\"1\",\"original_text\":\"题一\",\"ans\":\"1\"}\n{\"id\":\"2\",\"original_text\":\"题二\",\"ans\":\"2\"}"
+    },
+    "expected": { "count": 2, "firstId": "1" }
+  },
+  {
+    "id": "DATA-025",
+    "module": "数据集文件解析",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "标准 JSON 数组应能解析",
+    "input": { "filePath": "dataset.json", "content": "[{\"id\":\"a\"},{\"id\":\"b\"}]" },
+    "expected": { "count": 2, "firstId": "a" }
+  },
+  {
+    "id": "DATA-026",
+    "module": "数据集文件解析",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "包含 data 数组的对象应能解析",
+    "input": { "filePath": "dataset.json", "content": "{\"data\":[{\"id\":\"w\"}]}" },
+    "expected": { "count": 1, "firstId": "w" }
+  },
+  {
+    "id": "DATA-027",
+    "module": "数据集文件解析",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "非法文件内容应返回友好错误",
+    "input": { "filePath": "dataset.json", "content": "not-json" },
+    "expected": { "error": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON" }
+  },
+  {
+    "id": "DATA-028",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "CMATH 官方 input 字段应生成稳定内容哈希 sourceKey",
+    "input": {
+      "record": {
+        "grade": 1,
+        "input": "芳芳买了一本书有99页，看了90页，她还剩多少页没有看？",
+        "golden": "9",
+        "reasoning_step": 1,
+        "num_digits": 2
+      }
+    },
+    "expected": {
+      "valid": true,
+      "sourceKey": "CMATH:169d12a4521752ae",
+      "type": "CALCULATION",
+      "difficulty": 1,
+      "license": "CC BY 4.0",
+      "grade": 1,
+      "reasoningStep": 1,
+      "numDigits": 2,
+      "contentContains": "芳芳",
+      "answerContains": "9"
+    }
+  },
+  {
+    "id": "DATA-029",
+    "module": "开源题库导入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "DEF-IMPORT-001：去重查询必须传入当前用户，避免跨账号误判已存在",
+    "input": {
+      "userId": "user-current",
+      "rawRecords": [
+        {
+          "queId": "q-isolation-001",
+          "problem": "若 x^2 - 5x + 6 = 0，则 x 的和是多少？",
+          "answer_option_list": [[{ "aoVal": "A", "content": "3" }, { "aoVal": "B", "content": "5" }]],
+          "answer_analysis": ["由韦达定理可知两根之和为 5。"],
+          "answer_value": "B",
+          "difficulty": "2",
+          "knowledge_point_routes": ["初中->方程->韦达定理"]
+        }
+      ]
+    },
+    "expected": {
+      "imported": 1,
+      "lookupUserId": "user-current"
+    }
+  }
+]

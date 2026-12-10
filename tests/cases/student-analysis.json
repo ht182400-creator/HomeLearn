@@ -1,0 +1,119 @@
+[
+  {
+    "id": "ST-001",
+    "module": "解析状态派生",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "教师审核通过应显示教师已审核",
+    "input": { "analysis": "<p>解析</p>", "metadata": { "verified_by": "teacher" }, "authStatus": "APPROVED" },
+    "expected": { "label": "教师已审核", "verifiedBy": "teacher", "needsReview": false, "hasAnalysis": true }
+  },
+  {
+    "id": "ST-002",
+    "module": "解析状态派生",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "自动校验通过应显示自动校验",
+    "input": { "analysis": "<p>解析</p>", "metadata": { "verified_by": "auto" }, "authStatus": "PENDING" },
+    "expected": { "label": "自动校验通过", "verifiedBy": "auto", "needsReview": false, "hasAnalysis": true }
+  },
+  {
+    "id": "ST-003",
+    "module": "解析状态派生",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "未确认的 AI 解析应显示待老师确认",
+    "input": { "analysis": "<p>解析</p>", "metadata": { "verified_by": "none" }, "authStatus": "PENDING" },
+    "expected": { "label": "AI 生成，待老师确认", "verifiedBy": "none", "needsReview": true, "hasAnalysis": true }
+  },
+  {
+    "id": "ST-004",
+    "module": "解析状态派生",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "无解析应显示暂无解析",
+    "input": { "analysis": null, "metadata": null, "authStatus": "DRAFT" },
+    "expected": { "label": "暂无解析", "verifiedBy": "none", "needsReview": false, "hasAnalysis": false }
+  },
+  {
+    "id": "ST-005",
+    "module": "解析状态派生",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "兼容分支",
+    "description": "阶段1的 verifiedBy 键也应识别为自动校验",
+    "input": { "analysis": "<p>解析</p>", "metadata": { "verifiedBy": "auto" }, "authStatus": "PENDING" },
+    "expected": { "label": "自动校验通过", "verifiedBy": "auto", "hasAnalysis": true }
+  },
+  {
+    "id": "SA-001",
+    "module": "学生解析生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录生成解析应返回 401",
+    "input": { "authenticated": false },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "SA-002",
+    "module": "学生解析生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "已有解析时不得覆盖",
+    "input": { "authenticated": true, "analysis": "<p>已有解析</p>" },
+    "expected": { "status": 409, "error": "题目已有解析，无需重新生成" }
+  },
+  {
+    "id": "SA-003",
+    "module": "学生解析生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "无解析题应生成解析并返回待复核标识",
+    "input": {
+      "authenticated": true,
+      "analysis": null,
+      "generated": {
+        "analysisHtml": "<ol><li><strong>第1步</strong><p>计算</p></li></ol>",
+        "needsReview": true,
+        "verifiedBy": "none"
+      }
+    },
+    "expected": { "status": 200, "verifiedBy": "none", "needsReview": true, "version": 2, "label": "AI 生成，待老师确认" }
+  },
+  {
+    "id": "SA-004",
+    "module": "学生解析生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "错题记录不存在应返回 404",
+    "input": { "authenticated": true, "wrongQuestionFound": false },
+    "expected": { "status": 404, "error": "错题记录不存在" }
+  },
+  {
+    "id": "SA-005",
+    "module": "学生解析生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "RAG 上下文应传入解析生成器",
+    "input": {
+      "authenticated": true,
+      "analysis": null,
+      "ragContext": "【校内题库参考】分数加减法先通分",
+      "generated": {
+        "analysisHtml": "<ol><li><strong>第1步</strong><p>通分</p></li></ol>",
+        "needsReview": true,
+        "verifiedBy": "none"
+      }
+    },
+    "expected": { "status": 200, "verifiedBy": "none", "needsReview": true, "version": 2, "label": "AI 生成，待老师确认", "ragContext": "【校内题库参考】分数加减法先通分" }
+  }
+]

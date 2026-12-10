@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, 
   Plus, 
-  Search,
-  Filter,
   FileQuestion,
   FileText,
   Loader2,
@@ -23,8 +21,18 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { QUESTION_TYPE_LABELS, getDifficultyColor, getDifficultyLabel } from '@/lib/utils';
+import { QUESTION_TYPE_LABELS, getDifficultyColor, getDifficultyLabel, decodeHtmlEntities, normalizeLatexForDisplay } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
+import {
+  QuestionBatchToolbar,
+  QuestionFilters,
+  QuestionPagination,
+  DEFAULT_QUESTION_PAGE_SIZE,
+  type QuestionFilterValues,
+} from '@/components/dashboard/question-management-controls';
+
+// 搜索输入防抖时间，避免每次敲键都请求题库
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface ChildAccount {
   id: string;
@@ -40,6 +48,10 @@ interface Question {
   subject: { id: string; name: string; color: string };
   grade: string | null;
   createdAt: string;
+  source?: string;
+  status?: string;
+  authStatus?: string;
+  metadata?: Record<string, unknown> | null;
 }
 
 interface Subject {
@@ -55,12 +67,22 @@ interface Grade {
   level: number;
 }
 
-export default function QuestionsPage() {
+interface CatalogItem {
+  id: string;
+  name: string;
+}
+
+/**
+ * 题库页面内容（使用 useSearchParams，需 Suspense 包裹）
+ */
+function QuestionsPageContent() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
+  const [editions, setEditions] = useState<CatalogItem[]>([]);
+  const [keyPoints, setKeyPoints] = useState<CatalogItem[]>([]);
   const [children, setChildren] = useState<ChildAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -69,6 +91,19 @@ export default function QuestionsPage() {
   const [selectedSubject, setSelectedSubject] = useState(urlSubject);
   const [selectedType, setSelectedType] = useState(searchParams.get('type') || '');
   const [selectedGrade, setSelectedGrade] = useState(searchParams.get('grade') || '');
+  const [selectedDifficulty, setSelectedDifficulty] = useState('');
+  const [selectedSource, setSelectedSource] = useState('');
+  const [selectedAuthStatus, setSelectedAuthStatus] = useState('');
+  const [selectedVerifiedBy, setSelectedVerifiedBy] = useState('');
+  const [selectedEdition, setSelectedEdition] = useState('');
+  const [selectedKeyPoint, setSelectedKeyPoint] = useState('');
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
+  const [canViewAll, setCanViewAll] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_QUESTION_PAGE_SIZE);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   // 推送相关状态
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set());
@@ -79,27 +114,54 @@ export default function QuestionsPage() {
   const [taskDueDate, setTaskDueDate] = useState('');
   const [allowSkip, setAllowSkip] = useState(true);
   const [requireConfirmation, setRequireConfirmation] = useState(false);
+  const [deleteAllLoading, setDeleteAllLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
   }, []);
 
+  // 搜索词防抖后进入服务端查询，保证关键词作用于全部分页数据
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   useEffect(() => {
     fetchQuestions();
-  }, [selectedSubject, selectedType, selectedGrade]);
+  }, [
+    selectedSubject,
+    selectedType,
+    selectedGrade,
+    selectedDifficulty,
+    selectedSource,
+    selectedAuthStatus,
+    selectedVerifiedBy,
+    selectedEdition,
+    selectedKeyPoint,
+    scope,
+    debouncedSearch,
+    page,
+    pageSize,
+  ]);
 
   const fetchData = async () => {
     try {
-      const [subjectsRes, gradesRes, childrenRes] = await Promise.all([
+      const [subjectsRes, gradesRes, childrenRes, editionsRes, keyPointsRes] = await Promise.all([
         fetch('/api/questions/subjects'),
         fetch('/api/questions/grades'),
         fetch('/api/children'),
+        fetch('/api/catalog/textbook-editions'),
+        fetch('/api/catalog/key-points'),
       ]);
       const subjectsData = await subjectsRes.json();
       const gradesData = await gradesRes.json();
       const childrenData = await childrenRes.json();
+      const editionsData = await editionsRes.json().catch(() => ({}));
+      const keyPointsData = await keyPointsRes.json().catch(() => ({}));
       setSubjects(subjectsData.subjects || subjectsData || []);
       setGrades(gradesData.grades || []);
+      setEditions(editionsData.editions || []);
+      setKeyPoints(keyPointsData.keyPoints || []);
       // API 直接返回数组或 { error } 对象
       setChildren(Array.isArray(childrenData) ? childrenData : childrenData.children || []);
       await fetchQuestions();
@@ -110,6 +172,9 @@ export default function QuestionsPage() {
     }
   };
 
+  /**
+   * 按当前筛选条件与分页参数重新查询题库
+   */
   const fetchQuestions = async () => {
     try {
       const params = new URLSearchParams();
@@ -125,14 +190,35 @@ export default function QuestionsPage() {
       }
       if (selectedType) params.set('type', selectedType);
       if (selectedGrade) params.set('grade', selectedGrade);
-      
+      if (selectedDifficulty) params.set('difficulty', selectedDifficulty);
+      if (selectedSource) params.set('source', selectedSource);
+      if (selectedAuthStatus) params.set('authStatus', selectedAuthStatus);
+      if (selectedVerifiedBy) params.set('verifiedBy', selectedVerifiedBy);
+      if (selectedEdition) params.set('editionId', selectedEdition);
+      if (selectedKeyPoint) params.set('keyPointId', selectedKeyPoint);
+      if (debouncedSearch) params.set('keyword', debouncedSearch);
+      params.set('scope', scope);
+      params.set('page', String(page));
+      params.set('pageSize', String(pageSize));
+
       const res = await fetch(`/api/questions?${params}`);
       const data = await res.json();
-      // API 返回 { questions: [...], pagination: {...} }
+      if (!res.ok) {
+        showToast(data.error || '获取题目列表失败', 'error');
+        if (scope === 'all' && !data.canViewAll) setScope('mine');
+        setQuestions([]);
+        return;
+      }
       setQuestions(data.questions || []);
+      setCanViewAll(Boolean(data.canViewAll));
+      const pagination = data.pagination || {};
+      setTotal(pagination.total || 0);
+      setTotalPages(pagination.totalPages || 1);
+      setSelectedQuestions(new Set());
     } catch (error) {
       console.error('获取题目列表失败:', error);
       setQuestions([]);
+      showToast('获取题目列表失败，请重试', 'error');
     }
   };
 
@@ -144,6 +230,125 @@ export default function QuestionsPage() {
       fetchQuestions();
     } catch (error) {
       console.error('删除失败:', error);
+    }
+  };
+
+  /**
+   * 审核发布或驳回题目
+   */
+  const handleReview = async (id: string, action: 'APPROVE' | 'REJECT') => {
+    if (action === 'REJECT' && !confirm('确定驳回这道题目吗？')) return;
+    try {
+      const res = await fetch(`/api/questions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || '审核失败', 'error');
+        return;
+      }
+      showToast(data.message || '审核完成', 'success');
+      fetchQuestions();
+    } catch (error) {
+      console.error('审核失败:', error);
+      showToast('审核失败，请检查网络后重试', 'error');
+    }
+  };
+
+  /**
+   * 统一处理筛选条件变化并回到第一页
+   */
+  const handleFilterChange = (field: keyof QuestionFilterValues, value: string) => {
+    setPage(1);
+    setSelectedQuestions(new Set());
+    switch (field) {
+      case 'search': setSearch(value); break;
+      case 'scope': setScope(value === 'all' ? 'all' : 'mine'); break;
+      case 'selectedSubject': setSelectedSubject(value); break;
+      case 'selectedType': setSelectedType(value); break;
+      case 'selectedGrade': setSelectedGrade(value); break;
+      case 'selectedDifficulty': setSelectedDifficulty(value); break;
+      case 'selectedSource': setSelectedSource(value); break;
+      case 'selectedAuthStatus': setSelectedAuthStatus(value); break;
+      case 'selectedVerifiedBy': setSelectedVerifiedBy(value); break;
+      case 'selectedEdition': setSelectedEdition(value); break;
+      case 'selectedKeyPoint': setSelectedKeyPoint(value); break;
+    }
+  };
+
+  /**
+   * 执行批量删除、发布或驳回
+   */
+  const handleBatchAction = async (action: 'DELETE' | 'APPROVE' | 'REJECT') => {
+    if (selectedQuestions.size === 0) {
+      showToast('请先选择题目', 'info');
+      return;
+    }
+    if (action === 'DELETE' && !confirm(`确定删除选中的 ${selectedQuestions.size} 道题目吗？`)) return;
+    if (action === 'REJECT' && !confirm(`确定驳回选中的 ${selectedQuestions.size} 道题目吗？`)) return;
+
+    const rejectReason = action === 'REJECT'
+      ? window.prompt('驳回原因（可选）：') || undefined
+      : undefined;
+
+    try {
+      const res = await fetch('/api/questions/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          ids: Array.from(selectedQuestions),
+          ...(rejectReason ? { rejectReason } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || '批量操作失败', 'error');
+        return;
+      }
+      const message = action === 'DELETE'
+        ? `已删除 ${data.affected} 道题目`
+        : action === 'APPROVE'
+          ? `已发布 ${data.affected} 道题目`
+          : `已驳回 ${data.affected} 道题目`;
+      showToast(message, 'success');
+      await fetchQuestions();
+    } catch (error) {
+      console.error('批量操作失败:', error);
+      showToast('批量操作失败，请重试', 'error');
+    }
+  };
+
+  /**
+   * 删除当前视角下的全部题目，不受题型、筛选和分页影响
+   */
+  const handleDeleteAll = async () => {
+    const scopeLabel = scope === 'all' ? '全库' : '当前账号';
+    if (!confirm(`确定删除${scopeLabel}全部题目吗？此操作不受当前题型、筛选和分页影响，删除后不可恢复。`)) return;
+
+    setDeleteAllLoading(true);
+    try {
+      const res = await fetch('/api/questions/delete-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope, confirmed: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || '删除全部题目失败', 'error');
+        return;
+      }
+      showToast(`已删除 ${data.affected} 道题目`, 'success');
+      setSelectedQuestions(new Set());
+      setPage(1);
+      await fetchQuestions();
+    } catch (error) {
+      console.error('删除全部题目失败:', error);
+      showToast('删除全部题目失败，请重试', 'error');
+    } finally {
+      setDeleteAllLoading(false);
     }
   };
 
@@ -160,10 +365,10 @@ export default function QuestionsPage() {
 
   // 全选/取消全选
   const toggleSelectAll = () => {
-    if (selectedQuestions.size === filteredQuestions.length) {
+    if (selectedQuestions.size === questions.length) {
       setSelectedQuestions(new Set());
     } else {
-      setSelectedQuestions(new Set(filteredQuestions.map(q => q.id)));
+      setSelectedQuestions(new Set(questions.map(q => q.id)));
     }
   };
 
@@ -233,18 +438,6 @@ export default function QuestionsPage() {
     }
   };
 
-  const filteredQuestions = questions.filter((q) => {
-    if (!search) return true;
-    // 支持 HTML 字符串和 Tiptap JSON 格式
-    let contentText = '';
-    if (typeof q.content === 'string') {
-      contentText = q.content.replace(/<[^>]*>/g, '');
-    } else if (q.content?.blocks) {
-      contentText = q.content.blocks.map((b: any) => b.content).join(' ');
-    }
-    return contentText.toLowerCase().includes(search.toLowerCase());
-  });
-
   /**
    * 获取内容预览 - 支持 HTML 字符串、Tiptap JSON、纯对象格式
    */
@@ -254,7 +447,7 @@ export default function QuestionsPage() {
 
     // 情况1：字符串（可能是 HTML 或纯文本）
     if (typeof content === 'string') {
-      const text = content.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').trim();
+      const text = normalizeLatexForDisplay(decodeHtmlEntities(content.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').trim()));
       if (text.length > 60) return text.slice(0, 60);
       if (text) return text;
       // HTML 标签去除后为空，说明可能只有图片或特殊结构
@@ -311,6 +504,43 @@ export default function QuestionsPage() {
     return '';
   };
 
+  /**
+   * 读取解析可信度，兼容阶段1与阶段3两种键名
+   */
+  const getVerifiedByLabel = (question: Question): string => {
+    const metadata = question.metadata || {};
+    const value = metadata.verified_by || metadata.verifiedBy;
+    if (value === 'teacher') return '教师已审核';
+    if (value === 'auto') return '自动校验';
+    return '待复核';
+  };
+
+  /**
+   * 读取题目来源标签
+   */
+  const getSourceLabel = (question: Question): string => {
+    const sourceLabels: Record<string, string> = {
+      MANUAL: '手动录入',
+      AI_GENERATE: 'AI 生成',
+      IMPORT: '批量导入',
+      COPY: '复制',
+      OPEN_DATASET: '开源题库',
+    };
+    return sourceLabels[question.source || 'MANUAL'] || '未知来源';
+  };
+
+  /**
+   * 读取审核状态标签
+   */
+  const getAuthStatusLabel = (question: Question): string => {
+    const labels: Record<string, string> = {
+      PENDING: '待审核',
+      APPROVED: '已发布',
+      REJECTED: '已驳回',
+    };
+    return labels[question.authStatus || 'APPROVED'] || '未知状态';
+  };
+
   return (
     <div className="min-h-screen bg-muted/30">
       {/* Header */}
@@ -350,7 +580,7 @@ export default function QuestionsPage() {
               <Link href="/dashboard/questions/import">
                 <Button variant="outline">
                   <FileText className="h-4 w-4 mr-2" />
-                  PDF导入
+                  题包/PDF导入
                 </Button>
               </Link>
               <Link href="/dashboard/questions/new">
@@ -368,49 +598,23 @@ export default function QuestionsPage() {
         {/* Filters */}
         <Card className="mb-6">
           <CardContent className="pt-6">
-            <div className="flex flex-wrap gap-4">
-              <div className="flex-1 min-w-[200px]">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="搜索题目..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-              <select
-                className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={selectedSubject}
-                onChange={(e) => setSelectedSubject(e.target.value)}
-              >
-                <option value="">全部学科</option>
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-              <select
-                className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-              >
-                <option value="">全部类型</option>
-                {Object.entries(QUESTION_TYPE_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-              <select
-                className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={selectedGrade}
-                onChange={(e) => setSelectedGrade(e.target.value)}
-              >
-                <option value="">全部年级</option>
-                {grades.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-              </select>
-            </div>
+            <QuestionFilters
+              values={{
+                search,
+                selectedSubject,
+                selectedType,
+                selectedGrade,
+                selectedDifficulty,
+                selectedSource,
+                selectedAuthStatus,
+                selectedVerifiedBy,
+                selectedEdition,
+                selectedKeyPoint,
+                scope,
+              }}
+              options={{ subjects, grades, editions, keyPoints, canViewAll }}
+              onChange={handleFilterChange}
+            />
           </CardContent>
         </Card>
 
@@ -419,7 +623,7 @@ export default function QuestionsPage() {
           <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-        ) : filteredQuestions.length === 0 ? (
+        ) : questions.length === 0 ? (
           <Card className="py-12 text-center">
             <FileQuestion className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-50" />
             <h3 className="text-lg font-medium mb-2">
@@ -441,34 +645,26 @@ export default function QuestionsPage() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {/* 全选行 */}
-            <div className="flex items-center gap-2 py-2">
-              <button
-                onClick={toggleSelectAll}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-              >
-                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                  selectedQuestions.size === filteredQuestions.length && filteredQuestions.length > 0
-                    ? 'bg-primary border-primary'
-                    : 'border-gray-300'
-                }`}>
-                  {selectedQuestions.size === filteredQuestions.length && filteredQuestions.length > 0 && (
-                    <Check className="w-3 h-3 text-white" />
-                  )}
-                </div>
-                全选
-              </button>
-              <span className="text-sm text-muted-foreground">
-                共 {filteredQuestions.length} 题，已选择 {selectedQuestions.size} 题
-              </span>
-            </div>
+            <QuestionBatchToolbar
+              total={total}
+              selectedCount={selectedQuestions.size}
+              allSelected={selectedQuestions.size === questions.length && questions.length > 0}
+              deleteAllLoading={deleteAllLoading}
+              onToggleAll={toggleSelectAll}
+              onApprove={() => handleBatchAction('APPROVE')}
+              onReject={() => handleBatchAction('REJECT')}
+              onDelete={() => handleBatchAction('DELETE')}
+              onDeleteAll={handleDeleteAll}
+              onPush={openPushDialog}
+            />
 
-            {filteredQuestions.map((question) => (
+            {questions.map((question) => (
               <Card key={question.id} className={`card-hover ${selectedQuestions.has(question.id) ? 'ring-2 ring-primary' : ''}`}>
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     {/* 选择框 */}
                     <button
+                      aria-label="选择题目"
                       onClick={() => toggleSelect(question.id)}
                       className="mt-1 flex-shrink-0"
                     >
@@ -503,6 +699,15 @@ export default function QuestionsPage() {
                         </span>
                         <span className={`text-xs ${getDifficultyColor(question.difficulty)}`}>
                           {getDifficultyLabel(question.difficulty)}
+                        </span>
+                        <span className="text-xs px-2 py-1 rounded bg-slate-100 text-slate-700">
+                          {getSourceLabel(question)}
+                        </span>
+                        <span className="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700">
+                          {getAuthStatusLabel(question)}
+                        </span>
+                        <span className="text-xs px-2 py-1 rounded bg-emerald-50 text-emerald-700">
+                          {getVerifiedByLabel(question)}
                         </span>
                       </div>
                       {/* 题目内容预览 */}
@@ -550,6 +755,28 @@ export default function QuestionsPage() {
 
                     {/* 右侧：操作按钮 */}
                     <div className="flex flex-col gap-1 flex-shrink-0">
+                      {question.authStatus === 'PENDING' && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-green-600 hover:text-green-700"
+                            title="审核发布"
+                            onClick={() => handleReview(question.id, 'APPROVE')}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-orange-600 hover:text-orange-700"
+                            title="驳回"
+                            onClick={() => handleReview(question.id, 'REJECT')}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
                       <Link href={`/dashboard/questions/${question.id}`}>
                         <Button variant="ghost" size="icon" className="h-8 w-8">
                           <Eye className="h-4 w-4" />
@@ -575,6 +802,19 @@ export default function QuestionsPage() {
             ))}
           </div>
         )}
+
+        <QuestionPagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+            setSelectedQuestions(new Set());
+          }}
+        />
       </main>
 
       {/* 推送对话框 */}
@@ -711,5 +951,16 @@ export default function QuestionsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * 题库页面入口：为 useSearchParams 提供 Suspense 边界
+ */
+export default function QuestionsPage() {
+  return (
+    <Suspense fallback={<div className="container mx-auto py-8 px-4 text-sm text-slate-500">正在加载题库...</div>}>
+      <QuestionsPageContent />
+    </Suspense>
   );
 }

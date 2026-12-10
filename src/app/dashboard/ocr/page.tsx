@@ -334,7 +334,7 @@ export default function OcrPage() {
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
-              <span>识别成功后点击"录入题库"可直接跳转到题目录入页面</span>
+              <span>识别成功后点击“录入题库”可直接跳转到题目录入页面</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />

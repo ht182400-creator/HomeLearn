@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
+import DatasetImportCard from "@/components/dashboard/dataset-import-card";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -14,7 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import {
+  cn,
+  formatTime,
+  getPdfParseStage,
+  PDF_PARSE_TIMEOUT_MS,
+} from "@/lib/utils";
 import {
   FileText,
   Upload,
@@ -29,6 +35,29 @@ import {
   Save,
   ArrowLeft,
 } from "lucide-react";
+
+// 默认 PDF 上传上限（MB），与服务端保持一致
+const DEFAULT_PDF_MAX_UPLOAD_MB = 50;
+// 每 MB 对应字节数
+const BYTES_PER_MB = 1024 * 1024;
+// 可通过环境变量覆盖上传上限
+const configuredPdfMaxUploadMb = Number(process.env.NEXT_PUBLIC_PDF_MAX_UPLOAD_MB);
+const PDF_MAX_UPLOAD_MB = Number.isFinite(configuredPdfMaxUploadMb) && configuredPdfMaxUploadMb > 0
+  ? configuredPdfMaxUploadMb
+  : DEFAULT_PDF_MAX_UPLOAD_MB;
+const PDF_MAX_UPLOAD_BYTES = PDF_MAX_UPLOAD_MB * BYTES_PER_MB;
+// 题目内容中内嵌 OCR 页面图片的标识
+const OCR_IMAGE_MARKER = "data:image/jpeg;base64,";
+
+/**
+ * 预览题目内容：OCR 图片题按 HTML 渲染，其余内容仍按纯文本展示。
+ */
+function renderQuestionContent(content: string) {
+  if (content.includes(OCR_IMAGE_MARKER)) {
+    return <div className="text-sm" dangerouslySetInnerHTML={{ __html: content }} />;
+  }
+  return <p className="text-sm whitespace-pre-wrap">{content}</p>;
+}
 
 // 年级代码映射
 const GRADE_CODE_MAP: Record<string, string> = {
@@ -77,7 +106,13 @@ export default function PDFImportPage() {
   const [pdfBase64, setPdfBase64] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  
+  const [parseStartedAt, setParseStartedAt] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [parseStage, setParseStage] = useState(() => getPdfParseStage(0));
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const timeoutIdRef = useRef<number | null>(null);
+  const cancelledByUserRef = useRef(false);
+
   // 配置
   const [subject, setSubject] = useState<string>("");
   const [grade, setGrade] = useState<string>("");
@@ -90,6 +125,21 @@ export default function PDFImportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [importProgress, setImportProgress] = useState(0);
+
+  // 解析阶段与已用时展示，按秒刷新
+  useEffect(() => {
+    if (!analyzing || !parseStartedAt) return;
+
+    const refresh = () => {
+      const elapsedMs = Date.now() - parseStartedAt;
+      setElapsedSeconds(Math.floor(elapsedMs / 1000));
+      setParseStage(getPdfParseStage(elapsedMs));
+    };
+
+    refresh();
+    const timer = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(timer);
+  }, [analyzing, parseStartedAt]);
 
   // 年级选项
   const GRADE_OPTIONS = [
@@ -131,9 +181,9 @@ export default function PDFImportPage() {
       return;
     }
 
-    // 验证文件大小 (最大 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      showToast("文件大小不能超过 10MB", "error");
+    // 验证文件大小（可配置，默认 50MB）
+    if (file.size > PDF_MAX_UPLOAD_BYTES) {
+      showToast(`文件大小不能超过 ${PDF_MAX_UPLOAD_MB}MB`, "error");
       return;
     }
 
@@ -181,8 +231,22 @@ export default function PDFImportPage() {
       return;
     }
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    cancelledByUserRef.current = false;
+
+    const startedAt = Date.now();
+    setParseStartedAt(startedAt);
+    setElapsedSeconds(0);
+    setParseStage(getPdfParseStage(0));
     setAnalyzing(true);
     setStep("configure");
+
+    const timeoutMinutes = Math.round(PDF_PARSE_TIMEOUT_MS / 60000);
+    timeoutIdRef.current = window.setTimeout(() => {
+      showToast(`解析超过 ${timeoutMinutes} 分钟，已自动停止。请压缩 PDF 或分页后重试。`, "error");
+      controller.abort();
+    }, PDF_PARSE_TIMEOUT_MS);
 
     try {
       const response = await fetch("/api/pdf-parse", {
@@ -194,6 +258,7 @@ export default function PDFImportPage() {
           grade: autoDetect ? undefined : grade,
           autoDetect,
         }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
@@ -215,13 +280,38 @@ export default function PDFImportPage() {
       }
 
       setStep("preview");
-      showToast(`识别到 ${data.analysis.questionCount} 道题目`, "success");
+      if (data.ocr?.used) {
+        const imageHint = data.ocr.imageCount
+          ? `，已为 ${data.ocr.imageCount} 道题保留原题图片`
+          : data.ocr.warning ? `，${data.ocr.warning}` : "";
+        showToast(`已启用 OCR 识别 ${data.ocr.pageCount} 页，识别到 ${data.analysis.questionCount} 道题目${imageHint}`, "success");
+      } else {
+        showToast(`识别到 ${data.analysis.questionCount} 道题目`, "success");
+      }
     } catch (error: any) {
-      showToast(error.message || "解析失败", "error");
+      if (cancelledByUserRef.current) {
+        showToast("已取消解析", "info");
+      } else if (error?.name === "AbortError") {
+        showToast(`解析超时（超过 ${timeoutMinutes} 分钟），请压缩 PDF 或分页后重试。`, "error");
+      } else {
+        showToast(error.message || "解析失败，请检查文件后重试", "error");
+      }
       setStep("upload");
     } finally {
+      if (timeoutIdRef.current) window.clearTimeout(timeoutIdRef.current);
+      abortControllerRef.current = null;
       setAnalyzing(false);
+      setParseStartedAt(null);
     }
+  };
+
+  /**
+   * 取消当前解析请求
+   */
+  const cancelParse = () => {
+    if (!analyzing) return;
+    cancelledByUserRef.current = true;
+    abortControllerRef.current?.abort();
   };
 
   // 切换题目选中状态
@@ -400,7 +490,7 @@ export default function PDFImportPage() {
               <div className="space-y-2">
                 <Upload className="w-12 h-12 mx-auto text-gray-400" />
                 <p className="font-medium text-gray-700">点击或拖拽 PDF 文件到此处</p>
-                <p className="text-sm text-gray-500">支持 PDF 文件，最大 10MB</p>
+                <p className="text-sm text-gray-500">支持 PDF 文件，最大 {PDF_MAX_UPLOAD_MB}MB；扫描件会自动尝试 OCR</p>
               </div>
             )}
           </div>
@@ -433,6 +523,11 @@ export default function PDFImportPage() {
       </Card>
     </div>
   );
+
+  // 解析进度按超时时间线性估算，封顶 95% 表示仍需等待服务返回
+  const parseProgressValue = analyzing && parseStartedAt
+    ? Math.min(95, Math.max(5, (elapsedSeconds * 1000 / PDF_PARSE_TIMEOUT_MS) * 100))
+    : 0;
 
   // 渲染配置步骤
   const renderConfigureStep = () => (
@@ -516,9 +611,31 @@ export default function PDFImportPage() {
           </div>
         </div>
 
+        {/* 解析进度与关键点 */}
+        {analyzing && (
+          <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {parseStage}
+              </div>
+              <span className="text-sm tabular-nums text-blue-700">已用时 {formatTime(elapsedSeconds)}</span>
+            </div>
+            <Progress value={parseProgressValue} className="h-2" />
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-xs text-blue-700/80">
+                扫描件通常 1-3 分钟，页数多时会更久；超过 {Math.round(PDF_PARSE_TIMEOUT_MS / 60000)} 分钟自动判为失败。
+              </p>
+              <Button variant="outline" size="sm" onClick={cancelParse}>
+                取消解析
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* 操作按钮 */}
         <div className="flex gap-4">
-          <Button variant="outline" onClick={() => setStep("upload")}>
+          <Button variant="outline" onClick={() => setStep("upload")} disabled={analyzing}>
             <ChevronLeft className="w-4 h-4 mr-1" />
             返回
           </Button>
@@ -626,8 +743,8 @@ export default function PDFImportPage() {
                         置信度 {Math.round(q.confidence * 100)}%
                       </span>
                     </div>
-                    <p className="text-sm whitespace-pre-wrap">{q.content}</p>
-                    
+                    {renderQuestionContent(q.content)}
+
                     {/* 选择题选项 */}
                     {q.options && q.options.length > 0 && (
                       <div className="mt-2 space-y-1">
@@ -697,9 +814,13 @@ export default function PDFImportPage() {
           <ArrowLeft className="w-4 h-4 mr-1" />
           返回题库列表
         </Button>
-        <h1 className="text-2xl font-bold">PDF 导入题库</h1>
-        <p className="text-gray-500">将 PDF 文件中的题目自动解析并导入题库</p>
+        <h1 className="text-2xl font-bold">题目导入</h1>
+        <p className="text-gray-500">支持开源题包导入，也可从 PDF 自动识别题目</p>
       </div>
+
+      <DatasetImportCard />
+
+      <div className="my-8 border-t" />
 
       {/* 步骤指示器 */}
       <div className="flex items-center justify-center mb-8">

@@ -53,6 +53,15 @@ export function truncateContext(
     if (totalChars + msgChars <= maxChars) {
       truncated.unshift(msg);
       totalChars += msgChars;
+    } else if (truncated.length === 0) {
+      // 边界保护：即使最新消息超长也必须保留，否则 AI 完全失去上下文
+      // 对内容做截断，确保不超出预算
+      const availableChars = Math.max(0, maxChars - 50);
+      truncated.unshift({
+        role: msg.role,
+        content: msg.content.slice(-availableChars),
+      });
+      break;
     } else {
       break;
     }

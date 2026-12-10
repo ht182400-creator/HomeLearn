@@ -8,8 +8,6 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft,
-  Brain,
   CheckCircle,
   XCircle,
   Loader2,
@@ -20,6 +18,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/toast';
+import { AnimatedSolution } from '@/components/learning/animated-solution';
+import { buildScriptFromAnalysis } from '@/lib/solution/builder';
+import type { SolutionScript } from '@/lib/solution/types';
+import type { AnalysisStatus } from '@/lib/solution/analysis-status';
+import { useMemo } from 'react';
+import { AppShell } from '@/components/layout/app-shell';
 
 interface Question {
   id: string;
@@ -29,6 +33,7 @@ interface Question {
   analysis: any;
   options?: any[];
   subject: { id: string; name: string; color: string };
+  analysisStatus?: AnalysisStatus;
 }
 
 interface WrongQuestion {
@@ -50,6 +55,82 @@ function ReviewContent() {
   const [userAnswer, setUserAnswer] = useState('');
   const [showResult, setShowResult] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [showTextAnalysis, setShowTextAnalysis] = useState(false);
+
+  // 规则分镜作为即时展示与 AI 失败时的兜底
+  const fallbackScript = useMemo(
+    () => buildScriptFromAnalysis(wrongQuestion?.question?.id ?? '', wrongQuestion?.question?.analysis),
+    [wrongQuestion?.question?.id, wrongQuestion?.question?.analysis]
+  );
+  // AI 生成的结构化分镜，按需加载
+  const [aiScript, setAiScript] = useState<SolutionScript | null>(null);
+  const [generatingScript, setGeneratingScript] = useState(false);
+  const [generatingAnalysis, setGeneratingAnalysis] = useState(false);
+  const solutionScript = aiScript ?? fallbackScript;
+
+  /**
+   * 生成 AI 分镜：通过 API 调用网关，失败时自动使用规则分镜
+   */
+  const handleGenerateAiScript = async () => {
+    if (!wrongQuestion || generatingScript) return;
+    setGeneratingScript(true);
+    try {
+      const response = await fetch('/api/solution/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questionId: wrongQuestion.question.id,
+          analysis: wrongQuestion.question.analysis,
+        }),
+      });
+      if (!response.ok) throw new Error('生成失败');
+      const data = await response.json();
+      if (data.script) {
+        setAiScript(data.script);
+        showToast('AI 分镜已生成', 'success');
+      }
+    } catch {
+      showToast('AI 生成暂不可用，已使用基础分镜', 'warning');
+    } finally {
+      setGeneratingScript(false);
+    }
+  };
+
+  /**
+   * 为无解析题目生成 AI 解析；已有解析时由 API 拒绝覆盖
+   */
+  const handleGenerateAnalysis = async () => {
+    if (!wrongQuestion || generatingAnalysis) return;
+    setGeneratingAnalysis(true);
+    try {
+      const response = await fetch(`/api/student/questions/${wrongQuestion.id}/analysis`, {
+        method: 'POST',
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        showToast(data.error || '解析生成失败', response.status === 409 ? 'info' : 'error');
+        return;
+      }
+      setWrongQuestion((prev) => prev ? {
+        ...prev,
+        question: {
+          ...prev.question,
+          analysis: data.analysis,
+          analysisStatus: data.analysisStatus,
+        },
+      } : prev);
+      setAiScript(null);
+      showToast(
+        data.needsReview ? 'AI 解析已生成，待老师确认' : 'AI 解析已生成',
+        'success'
+      );
+    } catch (error) {
+      console.error('生成解析失败:', error);
+      showToast('解析生成失败，请稍后重试', 'error');
+    } finally {
+      setGeneratingAnalysis(false);
+    }
+  };
 
   // 加载错题数据
   useEffect(() => {
@@ -182,27 +263,20 @@ function ReviewContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-red-50 via-white to-orange-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <AppShell variant="child" title="错题复习">
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
     );
   }
 
   if (!wrongQuestion) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-red-50 via-white to-orange-50">
-        <header className="bg-white/80 backdrop-blur-sm border-b sticky top-0 z-50">
-          <div className="container mx-auto px-4 py-4">
-            <Link href="/student">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-          </div>
-        </header>
-        <main className="container mx-auto px-4 py-12 text-center">
+      <AppShell variant="child" title="错题复习">
+        <div className="py-12 text-center">
           <CheckCircle className="h-16 w-16 mx-auto mb-4 text-green-500" />
-          <h2 className="text-xl font-bold mb-2">太棒了！</h2>
+          <h1 className="text-2xl font-bold mb-2">太棒了！</h1>
           <p className="text-muted-foreground mb-6">暂时没有需要复习的错题</p>
           <Link href="/student">
             <Button>
@@ -210,8 +284,8 @@ function ReviewContent() {
               返回首页
             </Button>
           </Link>
-        </main>
-      </div>
+        </div>
+      </AppShell>
     );
   }
 
@@ -219,34 +293,15 @@ function ReviewContent() {
   const options = getOptions(question);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-red-50 via-white to-orange-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/student">
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-              </Link>
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-400 to-orange-500 flex items-center justify-center">
-                  <Brain className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-gray-900">错题复习</h1>
-                  <p className="text-sm text-muted-foreground">
-                    掌握程度: {wrongQuestion.masteryLevel}/5 | 错误次数: {wrongQuestion.attempts}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+    <AppShell variant="child" title="错题复习">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">错题复习</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          掌握程度: {wrongQuestion.masteryLevel}/5 | 错误次数: {wrongQuestion.attempts}
+        </p>
+      </div>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className="mx-auto max-w-3xl py-2">
         {/* 学科标签 */}
         <div className="flex items-center gap-2 mb-6">
           <span
@@ -260,6 +315,17 @@ function ReviewContent() {
              question.type === 'MULTIPLE_CHOICE' ? '多选题' :
              question.type === 'FILL_BLANK' ? '填空题' : '其他'}
           </span>
+          {question.analysisStatus?.hasAnalysis && (
+            <span className={`text-xs px-2 py-1 rounded ${
+              question.analysisStatus.verifiedBy === 'teacher'
+                ? 'bg-green-50 text-green-700'
+                : question.analysisStatus.verifiedBy === 'auto'
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-amber-50 text-amber-700'
+            }`}>
+              {question.analysisStatus.label}
+            </span>
+          )}
         </div>
 
         {/* 题目内容 */}
@@ -357,23 +423,67 @@ function ReviewContent() {
                 </div>
               </div>
 
-              {/* 解析 */}
+              {/* 动态解题演示 + 文字解析 */}
               {question.analysis && (
-                <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Lightbulb className="h-5 w-5 text-blue-500" />
-                    <p className="text-sm font-medium text-blue-700">题目解析</p>
+                <div className="mt-5 space-y-3">
+                  {solutionScript && solutionScript.scenes.length > 0 ? (
+                    <AnimatedSolution script={solutionScript} accentColor="#4F46E5" />
+                  ) : null}
+
+                  {!aiScript && (
+                    <button
+                      type="button"
+                      onClick={handleGenerateAiScript}
+                      disabled={generatingScript}
+                      className="w-full rounded-lg border border-indigo-200 bg-indigo-50/60 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+                    >
+                      {generatingScript ? 'AI 正在编排分镜...' : '✨ 用 AI 重新编排讲解（更生动）'}
+                    </button>
+                  )}
+                  {aiScript && (
+                    <p className="text-xs text-slate-500 text-right">✓ 已使用 AI 结构化分镜</p>
+                  )}
+
+                  <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setShowTextAnalysis((v) => !v)}
+                      className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition-colors"
+                      aria-expanded={showTextAnalysis}
+                    >
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                        <Lightbulb className="h-4 w-4 text-blue-500" />
+                        查看完整文字解析
+                      </span>
+                      <span className="text-xs text-slate-400">{showTextAnalysis ? '收起' : '展开'}</span>
+                    </button>
+                    {showTextAnalysis && (
+                      <div
+                        className="px-4 pb-4 text-sm leading-7 text-slate-700 prose max-w-none"
+                        dangerouslySetInnerHTML={{
+                          __html: typeof question.analysis === 'string'
+                            ? question.analysis
+                            : question.analysis?.text || '<p>暂无解析</p>'
+                        }}
+                      />
+                    )}
                   </div>
-                  <div 
-                    className="text-blue-800 prose max-w-none"
-                    dangerouslySetInnerHTML={{
-                      __html: typeof question.analysis === 'string'
-                        ? question.analysis
-                        : question.analysis?.text || '<p>暂无解析</p>'
-                    }}
-                  />
                 </div>
               )}
+
+          {!question.analysis && (
+            <div className="mt-5 rounded-lg border border-dashed border-amber-200 bg-amber-50/60 p-4 text-center">
+              <p className="text-sm text-amber-700 mb-3">这道题还没有解析，可生成 AI 解析（生成后会标注待老师确认）</p>
+              <Button
+                variant="outline"
+                onClick={handleGenerateAnalysis}
+                disabled={generatingAnalysis}
+              >
+                {generatingAnalysis && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                生成 AI 解析
+              </Button>
+            </div>
+          )}
             </CardContent>
           </Card>
         )}
@@ -414,17 +524,19 @@ function ReviewContent() {
             </>
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
 export default function ReviewPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-b from-red-50 via-white to-orange-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <AppShell variant="child" title="错题复习">
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
     }>
       <ReviewContent />
     </Suspense>

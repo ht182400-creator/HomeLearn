@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-  ArrowLeft, 
   Loader2,
   BookOpen,
   Clock,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { AppShell } from '@/components/layout/app-shell';
 
 interface Task {
   id: string;
@@ -125,23 +125,11 @@ export default function StudentTasksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
-      {/* Header */}
-      <header className="bg-white border-b">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
-            <Link href="/student">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-bold">我的任务</h1>
-            </div>
-          </div>
-        </div>
-      </header>
+    <AppShell variant="child" title="我的任务">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">我的任务</h1>
+        <p className="mt-1 text-sm text-slate-500">查看并完成老师布置的练习</p>
+      </div>
 
       {/* Tab 切换 */}
       <div className="bg-white border-b sticky top-0 z-10">
@@ -199,7 +187,7 @@ export default function StudentTasksPage() {
         </div>
       </div>
 
-      <main className="container mx-auto px-4 py-6">
+      <div className="py-6">
         {/* 加载状态 */}
         {loading ? (
           <div className="flex justify-center py-12">
@@ -338,7 +326,7 @@ export default function StudentTasksPage() {
             })}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

@@ -1,0 +1,165 @@
+[
+  {
+    "id": "GW-LOCAL-001",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "feature flag 未配置时本地适配器默认关闭并使用默认连接参数",
+    "input": { "env": {} },
+    "expected": {
+      "enabled": false,
+      "baseURL": "http://127.0.0.1:11434/v1",
+      "model": "qwen2.5:7b",
+      "apiKey": "ollama",
+      "timeoutMs": 30000
+    }
+  },
+  {
+    "id": "GW-LOCAL-002",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "开启 flag 后读取自定义 baseURL、模型、Key 与超时",
+    "input": {
+      "env": {
+        "LOCAL_LLM_ENABLED": "true",
+        "LOCAL_LLM_BASE_URL": "http://127.0.0.1:8000/v1",
+        "LOCAL_LLM_MODEL": "qwen2.5-math:7b",
+        "LOCAL_LLM_API_KEY": "token-abc",
+        "LOCAL_LLM_TIMEOUT_MS": "12000"
+      }
+    },
+    "expected": {
+      "enabled": true,
+      "baseURL": "http://127.0.0.1:8000/v1",
+      "model": "qwen2.5-math:7b",
+      "apiKey": "token-abc",
+      "timeoutMs": 12000
+    }
+  },
+  {
+    "id": "GW-LOCAL-003",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "feature flag 接受 1 和带空格的大写 YES",
+    "input": {
+      "envs": [
+        { "LOCAL_LLM_ENABLED": "1" },
+        { "LOCAL_LLM_ENABLED": " YES " },
+        { "LOCAL_LLM_ENABLED": "on" }
+      ]
+    },
+    "expected": { "enabled": true, "count": 3 }
+  },
+  {
+    "id": "GW-LOCAL-004",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "非法超时与空白 Key 回退默认值，避免 SDK 参数错误",
+    "input": {
+      "env": {
+        "LOCAL_LLM_ENABLED": "true",
+        "LOCAL_LLM_API_KEY": "   ",
+        "LOCAL_LLM_TIMEOUT_MS": "0"
+      }
+    },
+    "expected": { "enabled": true, "apiKey": "ollama", "timeoutMs": 30000 }
+  },
+  {
+    "id": "GW-LOCAL-005",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "注入本地适配器后 getStatus 可见，未注入时不出现",
+    "input": { "withLocal": true },
+    "expected": { "localName": "Local OpenAI-compatible", "cloudName": "Cloud" }
+  },
+  {
+    "id": "GW-LOCAL-006",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "本地超时后非流式请求应回退云端",
+    "input": {
+      "messages": [{ "role": "user", "content": "timeout-fallback-test" }],
+      "localError": "ETIMEDOUT",
+      "cloudContent": "cloud-answer"
+    },
+    "expected": { "content": "cloud-answer", "adapter": "Cloud", "localCalls": 1, "cloudCalls": 1 }
+  },
+  {
+    "id": "GW-LOCAL-007",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "流式输出前的本地失败应回退云端流",
+    "input": {
+      "messages": [{ "role": "user", "content": "stream-fallback-test" }],
+      "localError": "ECONNRESET",
+      "cloudChunks": ["cloud-", "stream"]
+    },
+    "expected": { "content": "cloud-stream", "cloudCalls": 1 }
+  },
+  {
+    "id": "GW-LOCAL-008",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "流式已开始后中断不得切换云端，避免内容重复",
+    "input": {
+      "messages": [{ "role": "user", "content": "stream-interrupt-test" }],
+      "localChunks": ["local-partial"],
+      "streamErrorAfter": 1
+    },
+    "expected": { "content": "local-partial", "cloudCalls": 0 }
+  },
+  {
+    "id": "GW-LOCAL-009",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "调用账本不得记录请求正文中的学生隐私信息",
+    "input": {
+      "messages": [{ "role": "user", "content": "隐私题干-禁止入账本" }],
+      "cloudContent": "ok"
+    },
+    "expected": { "forbiddenText": "隐私题干-禁止入账本", "maxEntries": 500 }
+  },
+  {
+    "id": "GW-LOCAL-010",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "相同请求第二次应命中缓存，不再调用适配器",
+    "input": {
+      "messages": [{ "role": "user", "content": "cache-hit-test" }],
+      "localContent": "cached-answer"
+    },
+    "expected": { "content": "cached-answer", "adapter": "cache", "localCalls": 1, "cloudCalls": 0 }
+  },
+  {
+    "id": "GW-LOCAL-011",
+    "module": "AI 网关本地模型",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "resetAdapters 清空缓存后再次请求应重新调用适配器",
+    "input": {
+      "messages": [{ "role": "user", "content": "cache-reset-test" }],
+      "localContent": "fresh-answer"
+    },
+    "expected": { "content": "fresh-answer", "adapter": "Local OpenAI-compatible", "localCalls": 2 }
+  }
+]

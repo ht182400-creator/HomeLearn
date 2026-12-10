@@ -55,6 +55,8 @@ export async function POST(request: NextRequest) {
     const ocrResult = await mockOcrProcess()
 
     return NextResponse.json({
+      // 当前为演示实现，返回结果并非真实图像识别，前端需明确提示用户
+      demoMode: true,
       id: `ocr_${Date.now()}`,
       status: 'completed',
       originalText: ocrResult.originalText,

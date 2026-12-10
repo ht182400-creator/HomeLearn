@@ -1,0 +1,43 @@
+[
+  {
+    "id": "AIB-001",
+    "module": "结构化分镜接入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "阶段3解析 HTML 应直接映射为分镜且不调用网关",
+    "input": {
+      "analysis": "<ol><li><strong>已知条件</strong><p>题干信息</p></li><li><strong>标准答案</strong><p>标准答案为 B。</p></li></ol><p><strong>最终答案：</strong>B</p>"
+    },
+    "expected": { "sceneCount": 2, "source": "ai", "title": "分步解析讲解", "gatewayCalled": false, "firstTitle": "已知条件" }
+  },
+  {
+    "id": "AIB-002",
+    "module": "结构化分镜接入",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "显式结构化步骤应保留公式且不调用网关",
+    "input": {
+      "analysis": "占位文本",
+      "steps": [
+        { "title": "代入公式", "content": "把数值代入公式。", "formula": "x=1/2" },
+        { "title": "得出结论", "content": "计算结果为 0.5。" }
+      ]
+    },
+    "expected": { "sceneCount": 2, "source": "ai", "gatewayCalled": false, "hasFormula": true }
+  },
+  {
+    "id": "AIB-003",
+    "module": "结构化分镜接入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "无结构化步骤时仍走网关生成 AI 分镜",
+    "input": {
+      "analysis": "第一步：读题\n第二步：列式",
+      "aiResponse": "{\"title\":\"AI标题\",\"scenes\":[{\"title\":\"读题\",\"narration\":\"先读题\",\"visual\":{\"kind\":\"text\",\"content\":\"读题\"}}]}"
+    },
+    "expected": { "sceneCount": 1, "source": "ai", "title": "AI标题", "gatewayCalled": true }
+  }
+]

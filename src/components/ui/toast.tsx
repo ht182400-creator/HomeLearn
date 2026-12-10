@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 interface Toast {
   id: string;
   message: string;
-  type: "success" | "error" | "info";
+  type: "success" | "error" | "info" | "warning";
 }
 
 interface ToastContextValue {
@@ -105,6 +105,16 @@ function ToastItem({
         </svg>
       ),
       iconBg: "bg-blue-100",
+    },
+    warning: {
+      bg: "bg-amber-50",
+      border: "border-amber-200",
+      icon: (
+        <svg className="h-5 w-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.93 2h13.86c1.1 0 1.95-1.11 1.75-2.21l-1.44-7.5A2 2 0 0016.26 4H7.74a2 2 0 00-1.96 1.61l-1.44 7.5C4.14 14.22 4.99 15 6.09 15z" />
+        </svg>
+      ),
+      iconBg: "bg-amber-100",
     },
   };
 

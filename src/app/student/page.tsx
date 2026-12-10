@@ -2,10 +2,10 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getChildSession } from '@/lib/child-session';
 import prisma from '@/lib/db';
-import { cookies } from 'next/headers';
-import { BookOpen, Target, Brain, Mic, BarChart3, Sparkles, Trophy, Clock, ChevronRight, LogOut, ClipboardList } from 'lucide-react';
+import { Target, Brain, Mic, BarChart3, Sparkles, Trophy, ChevronRight, LogOut, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { AppShell } from '@/components/layout/app-shell';
 
 export default async function StudentPage() {
   const session = await getChildSession();
@@ -40,41 +40,25 @@ export default async function StudentPage() {
   const todayReviewCount = reviewStats.filter(w => w.masteryLevel < 4).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-purple-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                <BookOpen className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <span className="text-lg font-bold text-gray-900">甜家学</span>
-                <span className="text-sm text-muted-foreground ml-2">学习中心</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-gray-700">
-                你好，{session.child.nickname}！
-              </span>
-              <form action={async () => {
-                'use server';
-                const { cookies } = await import('next/headers');
-                (await cookies()).delete('child_session');
-              }}>
-                <Button variant="ghost" size="sm" type="submit" className="gap-1">
-                  <LogOut className="h-4 w-4" />
-                  退出
-                </Button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </header>
+    <AppShell variant="child" title="学习中心">
+      {/* 退出仍使用服务端操作清理 HttpOnly Cookie，放在内容区顶部 */}
+      <div className="mb-4 flex items-center justify-end gap-3">
+        <span className="text-sm font-medium text-slate-700">
+          你好，{session.child.nickname}！
+        </span>
+        <form action={async () => {
+          'use server';
+          const { cookies } = await import('next/headers');
+          (await cookies()).delete('child_session');
+        }}>
+          <Button variant="ghost" size="sm" type="submit" className="gap-1">
+            <LogOut className="h-4 w-4" />
+            退出
+          </Button>
+        </form>
+      </div>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <div className="py-2">
         {/* Welcome Banner */}
         <div className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-2xl p-6 mb-8 text-white shadow-lg">
           <div className="flex items-center justify-between">
@@ -312,8 +296,8 @@ export default async function StudentPage() {
             </Card>
           </Link>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

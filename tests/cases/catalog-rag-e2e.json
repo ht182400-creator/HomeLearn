@@ -1,0 +1,42 @@
+[
+  {
+    "id": "E2E-CAT-001",
+    "module": "教材考点管理 E2E",
+    "language": "TypeScript/Playwright",
+    "level": "端到端",
+    "tech": "正常值",
+    "description": "新增教材版本后应在已维护数据中显示",
+    "input": { "path": "/dashboard/catalog", "flow": "createEdition" },
+    "expected": { "visibleText": ["新增教材版本", "保存教材版本"], "afterActionText": "人教版一年级（RJ-G1）" }
+  },
+  {
+    "id": "E2E-CAT-002",
+    "module": "教材考点管理 E2E",
+    "language": "TypeScript/Playwright",
+    "level": "端到端",
+    "tech": "正常值",
+    "description": "新增校内考点后应在已维护数据中显示",
+    "input": { "path": "/dashboard/catalog", "flow": "createKeyPoint" },
+    "expected": { "visibleText": ["新增校内考点", "题目绑定"], "afterActionText": "分数加减法（FRACTION）" }
+  },
+  {
+    "id": "E2E-CAT-003",
+    "module": "教材考点管理 E2E",
+    "language": "TypeScript/Playwright",
+    "level": "端到端",
+    "tech": "状态转换",
+    "description": "题目绑定应提交目录关系并返回成功",
+    "input": { "path": "/dashboard/catalog", "flow": "bindQuestion" },
+    "expected": { "visibleText": ["题目绑定", "RAG 检索验证"], "afterActionText": "题目绑定" }
+  },
+  {
+    "id": "E2E-CAT-004",
+    "module": "教材考点管理 E2E",
+    "language": "TypeScript/Playwright",
+    "level": "端到端",
+    "tech": "正常值",
+    "description": "建立索引并检索后应显示命中结果",
+    "input": { "path": "/dashboard/catalog", "flow": "indexSearch" },
+    "expected": { "visibleText": ["RAG 检索验证", "建立索引"], "afterActionText": "分数加法" }
+  }
+]

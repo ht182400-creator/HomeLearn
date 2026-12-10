@@ -40,6 +40,25 @@ interface ReviewStats {
   learningQuestions: number;
   familiarQuestions: number;
   masteredQuestions: number;
+  /** 以下两项为兼容旧版 API 返回的可选字段 */
+  wrong?: number;
+  mastered?: number;
+}
+
+/**
+ * 获取复习统计中的错题总数（兼容新旧字段名）
+ */
+function getWrongCount(stats: ReviewStats | null): number {
+  if (!stats) return 0;
+  return stats.wrong ?? stats.totalToReview ?? 0;
+}
+
+/**
+ * 获取复习统计中的已掌握数（兼容新旧字段名）
+ */
+function getMasteredCount(stats: ReviewStats | null): number {
+  if (!stats) return 0;
+  return stats.mastered ?? stats.masteredQuestions ?? 0;
 }
 
 export default function ReviewPage() {
@@ -267,9 +286,9 @@ export default function ReviewPage() {
                   : "今日暂无需要复习的题目，继续保持！"}
               </p>
               {/* 优化：显示更多信息 */}
-              {stats && !stats.totalToReview && (stats.wrong + stats.mastered > 0) && (
+              {stats && !stats.totalToReview && (getWrongCount(stats) + getMasteredCount(stats) > 0) && (
                 <p className="text-xs text-green-600 mt-1">
-                  🎉 太棒了！{stats.mastered} 道题已掌握，继续保持
+                  🎉 太棒了！{getMasteredCount(stats)} 道题已掌握，继续保持
                 </p>
               )}
             </div>
@@ -303,7 +322,7 @@ export default function ReviewPage() {
                 size="lg"
                 variant="outline"
                 onClick={() => router.push("/dashboard/wrong-questions")}
-                disabled={!selectedChildId || (stats && stats.wrong === 0 && stats.mastered === 0)}
+                disabled={!selectedChildId || (!!stats && getWrongCount(stats) === 0 && getMasteredCount(stats) === 0)}
                 className="gap-2"
                 title="查看所有易错题和已掌握题"
               >

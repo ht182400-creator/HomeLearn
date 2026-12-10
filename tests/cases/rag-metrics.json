@@ -1,0 +1,48 @@
+[
+  {
+    "id": "RAG-MET-001",
+    "module": "RAG效果指标",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "首位命中时 hit@K 与 MRR@K 均为 1",
+    "input": {
+      "results": [{ "id": "c1", "expectedIds": ["q1"], "retrievedIds": ["q1", "q2", "q3"], "usedEmbedding": true }]
+    },
+    "expected": { "total": 1, "hits": 1, "hitAtK": 1, "mrrAtK": 1, "fallbackRate": 0 }
+  },
+  {
+    "id": "RAG-MET-002",
+    "module": "RAG效果指标",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "第三位命中时 MRR@K 应为三分之一",
+    "input": {
+      "results": [{ "id": "c2", "expectedIds": ["q3"], "retrievedIds": ["q1", "q2", "q3"], "usedEmbedding": true }]
+    },
+    "expected": { "total": 1, "hits": 1, "hitAtK": 1, "mrrAtK": 0.333333, "fallbackRate": 0 }
+  },
+  {
+    "id": "RAG-MET-003",
+    "module": "RAG效果指标",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "未命中且降级时指标应反映失败与降级率",
+    "input": {
+      "results": [{ "id": "c3", "expectedIds": ["q9"], "retrievedIds": ["q1", "q2"], "usedEmbedding": false }]
+    },
+    "expected": { "total": 1, "hits": 0, "hitAtK": 0, "mrrAtK": 0, "fallbackRate": 1 }
+  },
+  {
+    "id": "RAG-MET-004",
+    "module": "RAG效果指标",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空结果集所有指标应为 0",
+    "input": { "results": [] },
+    "expected": { "total": 0, "hits": 0, "hitAtK": 0, "mrrAtK": 0, "fallbackRate": 0 }
+  }
+]

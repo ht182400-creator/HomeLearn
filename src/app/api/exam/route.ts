@@ -29,6 +29,8 @@ export async function POST(request: NextRequest) {
     };
     
     return NextResponse.json({
+      // 当前为演示实现，题目来自预设样例而非真实题库组卷
+      demoMode: true,
       success: true,
       data: exam,
     });

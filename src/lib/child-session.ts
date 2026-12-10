@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import prisma from '@/lib/db';
+import { verifySessionToken } from './session-token';
 
 export interface ChildSession {
   childId: string;
@@ -17,12 +18,9 @@ export async function getChildSession() {
   }
 
   try {
-    const session: ChildSession = JSON.parse(
-      Buffer.from(sessionCookie.value, 'base64').toString('utf-8')
-    );
-
-    // 检查是否过期
-    if (session.exp < Date.now()) {
+    // 验证 HMAC 签名并检查有效期；伪造或过期令牌直接拒绝
+    const session = verifySessionToken<ChildSession>(sessionCookie.value);
+    if (!session) {
       return null;
     }
 

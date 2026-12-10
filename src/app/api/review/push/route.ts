@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
         where: {
           childId,
           mastered: false,
-          nextReviewDate: {
+          nextReview: {
             lte: tomorrow,
           },
         },
@@ -55,10 +55,11 @@ export async function POST(request: NextRequest) {
     const notification = await prisma.notification.create({
       data: {
         userId: session.user.id, // 通知发送给家长
-        type: "REVIEW_TASK",
+        type: "TASK_REMINDER",
         title: "复习任务已推送",
-        content: description || `复习任务已推送给 ${child.nickname}，共 ${totalQuestions} 道题目待复习。`,
-        data: JSON.stringify({
+        // Notification 无独立 data 列，结构化信息追加到 content 中
+        content: JSON.stringify({
+          message: description || `复习任务已推送给 ${child.nickname}，共 ${totalQuestions} 道题目待复习。`,
           childId,
           taskType,
           questionIds: questionIds || [],
@@ -72,10 +73,11 @@ export async function POST(request: NextRequest) {
     await prisma.notification.create({
       data: {
         userId: child.userId, // 通知发送给孩子的登录账户
-        type: "REVIEW_TASK",
+        type: "TASK_REMINDER",
         title: "收到复习任务",
-        content: description || `你收到了一份复习任务，共 ${totalQuestions} 道题目，请尽快完成！`,
-        data: JSON.stringify({
+        // Notification 无独立 data 列，结构化信息追加到 content 中
+        content: JSON.stringify({
+          message: description || `你收到了一份复习任务，共 ${totalQuestions} 道题目，请尽快完成！`,
           childId,
           taskType,
           questionIds: questionIds || [],

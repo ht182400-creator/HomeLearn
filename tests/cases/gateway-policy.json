@@ -1,0 +1,62 @@
+[
+  {
+    "id": "GW-001",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "超时错误分类为 RETRYABLE",
+    "input": { "error": "ETIMEDOUT" },
+    "expected": { "action": "RETRYABLE" }
+  },
+  {
+    "id": "GW-002",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "429 限流分类为 FAILOVER",
+    "input": { "status": 429 },
+    "expected": { "action": "FAILOVER" }
+  },
+  {
+    "id": "GW-003",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "错误推测",
+    "description": "内容拦截分类为 TERMINAL 不做重试",
+    "input": { "error": "content filter violation" },
+    "expected": { "action": "TERMINAL" }
+  },
+  {
+    "id": "GW-004",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "退避时长受 cap 限制且带抖动",
+    "input": { "attempt": 10 },
+    "expected": { "maxMs": 5000 }
+  },
+  {
+    "id": "GW-005",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "熔断 OPEN 在冷却期内不可用，过期后可用",
+    "input": { "cooldownMs": 60000 },
+    "expected": { "blockedThenAvailable": true }
+  },
+  {
+    "id": "GW-006",
+    "module": "AI 网关策略",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "缓存键包含用户维度，不同用户不冲突",
+    "input": { "messages": [{ "role": "user", "content": "hello" }] },
+    "expected": { "differentForUsers": true }
+  }
+]

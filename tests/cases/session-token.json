@@ -1,0 +1,42 @@
+[
+  {
+    "id": "SESSION-001",
+    "module": "会话令牌",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "合法令牌应正确解析载荷",
+    "input": { "childId": "child-123", "expOffsetMs": 60000 },
+    "expected": { "valid": true, "childId": "child-123" }
+  },
+  {
+    "id": "SESSION-002",
+    "module": "会话令牌",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "错误推测",
+    "description": "篡改签名应被拒绝",
+    "input": { "tamperSignature": true },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "SESSION-003",
+    "module": "会话令牌",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "过期令牌应被拒绝",
+    "input": { "expOffsetMs": -1000 },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "SESSION-004",
+    "module": "会话令牌",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "错误推测",
+    "description": "伪造 childId 的令牌应被拒绝",
+    "input": { "forgedChildId": "child-999" },
+    "expected": { "valid": false }
+  }
+]

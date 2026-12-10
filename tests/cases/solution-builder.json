@@ -1,0 +1,62 @@
+[
+  {
+    "id": "BUILDER-001",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "空解析应返回 null 而非抛异常",
+    "input": { "analysis": null },
+    "expected": { "null": true }
+  },
+  {
+    "id": "BUILDER-002",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "带步骤标记的解析应拆成多幕",
+    "input": { "analysis": "第一步：读题\n第二步：列式\n第三步：得出答案" },
+    "expected": { "sceneCount": 3, "source": "rule" }
+  },
+  {
+    "id": "BUILDER-003",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "HTML 标签应被剥离，不出现在分镜文本中",
+    "input": { "analysis": "<p>第一步：<b>已知</b> AB=AC</p>" },
+    "expected": { "noHtml": true, "sceneCount": 1 }
+  },
+  {
+    "id": "BUILDER-004",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超长解析应限制最多 12 幕",
+    "input": { "analysis": "步骤1\n步骤2\n步骤3\n步骤4\n步骤5\n步骤6\n步骤7\n步骤8\n步骤9\n步骤10\n步骤11\n步骤12\n步骤13\n步骤14\n步骤15" },
+    "expected": { "sceneCountMax": 12 }
+  },
+  {
+    "id": "BUILDER-005",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "LaTeX 公式应被提取到 visual.formula",
+    "input": { "analysis": "第一步：代入公式 $x = \\frac{1}{2}at^2$" },
+    "expected": { "hasFormula": true }
+  },
+  {
+    "id": "BUILDER-006",
+    "module": "分镜构建器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "对象格式的 analysis 应提取 text 字段",
+    "input": { "analysis": { "text": "第一步：计算\n第二步：验证" } },
+    "expected": { "sceneCount": 2 }
+  }
+]

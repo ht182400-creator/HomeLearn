@@ -20,6 +20,9 @@ import { SignOutButton } from './components/SignOutButton';
 import prisma from '@/lib/db';
 import { NotificationBell } from './components/NotificationBell';
 
+/** 学科缺省主题色（subject.color 在数据库中可为空） */
+const DEFAULT_SUBJECT_COLOR = '#6366F1';
+
 /**
  * 提取题目内容预览文本
  * 支持字符串 HTML 和 Tiptap JSON 格式
@@ -321,12 +324,12 @@ export default async function DashboardPage() {
                             {preview || '暂无文本预览'}
                           </span>
                         </div>
-                        <span 
+                        <span
                           className="tag-badge flex-shrink-0 ml-3"
-                          style={{ 
-                            backgroundColor: q.subject.color + '22', 
-                            color: q.subject.color,
-                            borderColor: q.subject.color + '40'
+                          style={{
+                            backgroundColor: (q.subject.color ?? DEFAULT_SUBJECT_COLOR) + '22',
+                            color: q.subject.color ?? DEFAULT_SUBJECT_COLOR,
+                            borderColor: (q.subject.color ?? DEFAULT_SUBJECT_COLOR) + '40'
                           }}
                         >
                           {q.subject.name}
@@ -373,17 +376,17 @@ export default async function DashboardPage() {
                 <div 
                   className="w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3"
                   style={{ 
-                    background: `linear-gradient(145deg, ${subject.color}25, ${subject.color}10)`,
-                    boxShadow: `4px 4px 12px ${subject.color}25, -2px -2px 8px rgba(255,255,255,0.9)`
+                    background: `linear-gradient(145deg, ${subject.color ?? DEFAULT_SUBJECT_COLOR}25, ${subject.color ?? DEFAULT_SUBJECT_COLOR}10)`,
+                    boxShadow: `4px 4px 12px ${subject.color ?? DEFAULT_SUBJECT_COLOR}25, -2px -2px 8px rgba(255,255,255,0.9)`
                   }}
                 >
-                  <BookOpen className="h-7 w-7 transition-colors duration-300" style={{ color: subject.color }} />
+                  <BookOpen className="h-7 w-7 transition-colors duration-300" style={{ color: subject.color ?? DEFAULT_SUBJECT_COLOR }} />
                 </div>
                 <span className="font-semibold text-sm text-foreground/90 group-hover:text-foreground transition-colors">{subject.name}</span>
                 
                 <div 
                   className="absolute bottom-2 left-1/2 -translate-x-1/2 h-0.5 rounded-full transition-all duration-500 group-hover:w-8"
-                  style={{ backgroundColor: subject.color }}
+                  style={{ backgroundColor: subject.color ?? DEFAULT_SUBJECT_COLOR }}
                 />
               </Link>
             ))}

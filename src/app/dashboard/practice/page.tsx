@@ -53,7 +53,7 @@ export default async function PracticePage() {
           <Card className="p-6">
             <h2 className="text-lg font-semibold mb-4">创建新练习</h2>
             <PracticeSetupForm
-              children={children}
+              childOptions={children}
               subjects={subjects}
             />
           </Card>

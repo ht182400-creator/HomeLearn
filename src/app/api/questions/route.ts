@@ -7,6 +7,7 @@ import {
   BatchCreateQuestionSchema,
 } from "@/lib/validators/question";
 import { authOptions } from "@/lib/auth";
+import { canViewAllQuestions, getUserRole } from "@/lib/services/question-admin";
 
 // GET /api/questions - 获取题目列表
 export async function GET(request: NextRequest) {
@@ -23,18 +24,29 @@ export async function GET(request: NextRequest) {
       difficulty: searchParams.get("difficulty") || undefined,
       grade: searchParams.get("grade") || undefined,
       keyword: searchParams.get("keyword") || undefined,
+      source: searchParams.get("source") || undefined,
+      authStatus: searchParams.get("authStatus") || undefined,
+      verifiedBy: searchParams.get("verifiedBy") || undefined,
+      editionId: searchParams.get("editionId") || undefined,
+      keyPointId: searchParams.get("keyPointId") || undefined,
+      scope: searchParams.get("scope") || "mine",
       page: searchParams.get("page") || "1",
       pageSize: searchParams.get("pageSize") || "20",
     };
 
     // 验证查询参数
     const validatedQuery = QueryQuestionsSchema.parse(queryParams);
-    const { page, pageSize, keyword, ...filters } = validatedQuery;
+    const { page, pageSize, keyword, scope, ...filters } = validatedQuery;
+
+    // 全库视角仅管理员可用，普通用户请求 all 时直接拒绝
+    const role = await getUserRole(session.user.id);
+    const canViewAll = canViewAllQuestions(role);
+    if (scope === 'all' && !canViewAll) {
+      return NextResponse.json({ error: '无权限查看全库题目' }, { status: 403 });
+    }
 
     // 构建查询条件
-    const where: any = {
-      userId: session.user.id, // 只显示当前用户创建的题目
-    };
+    const where: any = scope === 'all' ? {} : { userId: session.user.id };
 
     // 学科筛选（支持 subjectId 按 ID 查询 或 subject 按 code 查询）
     if (filters.subjectId) {
@@ -43,7 +55,7 @@ export async function GET(request: NextRequest) {
       // 支持通过学科 code 筛选（从 Dashboard 首页跳转时使用）
       const subjectCode = searchParams.get('subject');
       const subjectByCode = await prisma.subject.findUnique({
-        where: { code: subjectCode },
+        where: { code: subjectCode! },
         select: { id: true },
       });
       if (subjectByCode) {
@@ -66,14 +78,42 @@ export async function GET(request: NextRequest) {
       where.grade = filters.grade;
     }
 
-    console.log("[Questions API] 查询条件:", JSON.stringify(where, null, 2));
+    // 来源与审核状态筛选（阶段4）
+    if (filters.source) {
+      where.source = filters.source;
+    }
+    if (filters.authStatus) {
+      where.authStatus = filters.authStatus;
+    }
 
-    // 关键词搜索
+    // 教材版本与校内考点通过关联表筛选（阶段5）
+    if (filters.editionId) {
+      where.textbookEditions = { some: { editionId: filters.editionId } };
+    }
+    if (filters.keyPointId) {
+      where.keyPoints = { some: { keyPointId: filters.keyPointId } };
+    }
+
+    // 关键词与可信度均可能使用 OR，统一放入 AND 避免相互覆盖
+    const andFilters: any[] = [];
+    if (filters.verifiedBy) {
+      andFilters.push({
+        OR: [
+          { metadata: { path: ["verified_by"], equals: filters.verifiedBy } },
+          { metadata: { path: ["verifiedBy"], equals: filters.verifiedBy } },
+        ],
+      });
+    }
     if (keyword) {
-      where.OR = [
-        { content: { contains: keyword, mode: "insensitive" } },
-        { tags: { contains: keyword, mode: "insensitive" } },
-      ];
+      andFilters.push({
+        OR: [
+          { content: { contains: keyword, mode: "insensitive" } },
+          { tags: { contains: keyword, mode: "insensitive" } },
+        ],
+      });
+    }
+    if (andFilters.length > 0) {
+      where.AND = andFilters;
     }
 
     // 查询总数
@@ -86,6 +126,11 @@ export async function GET(request: NextRequest) {
         subject: {
           select: { id: true, name: true, icon: true, color: true },
         },
+        ...(scope === 'all' && {
+          user: {
+            select: { id: true, username: true, email: true },
+          },
+        }),
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
@@ -94,6 +139,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       questions,
+      scope,
+      canViewAll,
       pagination: {
         total,
         page,

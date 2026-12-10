@@ -1,0 +1,262 @@
+[
+  {
+    "id": "CAT-ED-001",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录查询教材版本应返回 401",
+    "input": { "route": "editions", "method": "GET", "authenticated": false },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "CAT-ED-002",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "登录用户只能查询自身教材版本",
+    "input": { "route": "editions", "method": "GET", "authenticated": true, "editions": [{ "id": "e1", "name": "人教版" }] },
+    "expected": { "status": 200, "count": 1 }
+  },
+  {
+    "id": "CAT-ED-003",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "空教材名称应返回 400 并带字段错误",
+    "input": { "route": "editions", "method": "POST", "authenticated": true, "body": { "name": "", "code": "RJ", "subjectId": "s1" } },
+    "expected": { "status": 400, "error": "教材版本参数错误", "errorField": "name" }
+  },
+  {
+    "id": "CAT-ED-004",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "学科不存在应返回 400",
+    "input": { "route": "editions", "method": "POST", "authenticated": true, "subjectFound": false, "body": { "name": "人教版", "code": "RJ", "subjectId": "s1" } },
+    "expected": { "status": 400, "error": "学科不存在" }
+  },
+  {
+    "id": "CAT-ED-005",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "编码重复应返回 409",
+    "input": { "route": "editions", "method": "POST", "authenticated": true, "dbConflict": true, "body": { "name": "人教版", "code": "RJ", "subjectId": "s1" } },
+    "expected": { "status": 409, "error": "该教材编码已存在" }
+  },
+  {
+    "id": "CAT-ED-006",
+    "module": "教材版本 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法教材版本应创建成功",
+    "input": { "route": "editions", "method": "POST", "authenticated": true, "body": { "name": "人教版一年级", "code": "RJ-G1", "subjectId": "s1", "grade": "PRIMARY_1" } },
+    "expected": { "status": 201, "created": "edition" }
+  },
+  {
+    "id": "CAT-KP-001",
+    "module": "校内考点 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "按教材版本查询考点应返回匹配列表",
+    "input": { "route": "key-points", "method": "GET", "authenticated": true, "editionId": "e1", "keyPoints": [{ "id": "kp1", "name": "分数加减法" }] },
+    "expected": { "status": 200, "count": 1, "editionFilter": "e1" }
+  },
+  {
+    "id": "CAT-KP-002",
+    "module": "校内考点 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "空考点编码应返回 400",
+    "input": { "route": "key-points", "method": "POST", "authenticated": true, "body": { "name": "分数", "code": "", "subjectId": "s1" } },
+    "expected": { "status": 400, "error": "考点参数错误", "errorField": "code" }
+  },
+  {
+    "id": "CAT-KP-003",
+    "module": "校内考点 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "授权",
+    "description": "越权教材版本应返回 400",
+    "input": { "route": "key-points", "method": "POST", "authenticated": true, "editionFound": false, "body": { "name": "分数", "code": "F", "subjectId": "s1", "editionId": "e-other" } },
+    "expected": { "status": 400, "error": "教材版本不存在或无权使用" }
+  },
+  {
+    "id": "CAT-KP-004",
+    "module": "校内考点 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "授权",
+    "description": "越权父级考点应返回 400",
+    "input": { "route": "key-points", "method": "POST", "authenticated": true, "parentFound": false, "body": { "name": "分数", "code": "F", "subjectId": "s1", "parentId": "kp-other" } },
+    "expected": { "status": 400, "error": "父级考点不存在或无权使用" }
+  },
+  {
+    "id": "CAT-KP-005",
+    "module": "校内考点 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法考点应创建成功",
+    "input": { "route": "key-points", "method": "POST", "authenticated": true, "body": { "name": "分数加减法", "code": "FRACTION", "subjectId": "s1", "keywords": ["分数"] } },
+    "expected": { "status": 201, "created": "keyPoint" }
+  },
+  {
+    "id": "CAT-BIND-001",
+    "module": "题目目录绑定 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录绑定应返回 401",
+    "input": { "route": "bind", "method": "POST", "authenticated": false, "body": { "questionId": "q1" } },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "CAT-BIND-002",
+    "module": "题目目录绑定 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "授权",
+    "description": "题目不存在或越权应返回 404",
+    "input": { "route": "bind", "method": "POST", "authenticated": true, "questionFound": false, "body": { "questionId": "q1" } },
+    "expected": { "status": 404, "error": "题目不存在或无权操作" }
+  },
+  {
+    "id": "CAT-BIND-003",
+    "module": "题目目录绑定 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "授权",
+    "description": "越权教材或考点应返回 400",
+    "input": { "route": "bind", "method": "POST", "authenticated": true, "questionFound": true, "catalogEditionCount": 0, "catalogKeyPointCount": 1, "body": { "questionId": "q1", "editionIds": ["e-other"], "keyPointIds": ["kp1"] } },
+    "expected": { "status": 400, "error": "教材版本或考点不存在或无权使用" }
+  },
+  {
+    "id": "CAT-BIND-004",
+    "module": "题目目录绑定 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法绑定应覆盖旧关系并清理向量缓存",
+    "input": { "route": "bind", "method": "POST", "authenticated": true, "questionFound": true, "catalogEditionCount": 1, "catalogKeyPointCount": 1, "body": { "questionId": "q1", "editionIds": ["e1"], "keyPointIds": ["kp1"] } },
+    "expected": { "status": 200, "transactionCalls": 1, "deleteEmbeddingCalled": true, "editionCount": 1, "keyPointCount": 1 }
+  },
+  {
+    "id": "RAG-API-001",
+    "module": "RAG 检索 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录检索应返回 401",
+    "input": { "route": "rag-search", "method": "POST", "authenticated": false, "body": { "query": "分数" } },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "RAG-API-002",
+    "module": "RAG 检索 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "空查询应返回 400",
+    "input": { "route": "rag-search", "method": "POST", "authenticated": true, "body": { "query": "" } },
+    "expected": { "status": 400, "error": "检索参数错误" }
+  },
+  {
+    "id": "RAG-API-003",
+    "module": "RAG 检索 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法检索应按家长用户隔离",
+    "input": { "route": "rag-search", "method": "POST", "authenticated": true, "body": { "query": "分数加减法", "editionId": "e1" }, "ragResult": { "usedEmbedding": false, "hits": [], "context": "" } },
+    "expected": { "status": 200, "ragCalled": true, "ragUserId": "parent-1", "ragSource": "rag-search", "queryContains": "分数" }
+  },
+  {
+    "id": "RAG-API-004",
+    "module": "RAG 检索 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "检索服务异常应返回 500",
+    "input": { "route": "rag-search", "method": "POST", "authenticated": true, "body": { "query": "分数" }, "ragThrows": true },
+    "expected": { "status": 500, "error": "检索失败，请稍后重试" }
+  },
+  {
+    "id": "RAG-API-005",
+    "module": "RAG 索引 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录索引应返回 401",
+    "input": { "route": "rag-index", "method": "POST", "authenticated": false, "body": {} },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "RAG-API-006",
+    "module": "RAG 索引 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "超过 500 的索引上限应返回 400",
+    "input": { "route": "rag-index", "method": "POST", "authenticated": true, "body": { "limit": 501 } },
+    "expected": { "status": 400, "error": "索引参数错误" }
+  },
+  {
+    "id": "RAG-API-007",
+    "module": "RAG 索引任务 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法索引请求应创建任务并触发 worker",
+    "input": { "route": "rag-index", "method": "POST", "authenticated": true, "body": {} },
+    "expected": { "status": 202, "indexLimit": 50, "taskId": "task-1" }
+  },
+  {
+    "id": "RAG-API-008",
+    "module": "RAG 索引任务 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "按任务 ID 应返回当前用户任务状态",
+    "input": { "route": "rag-index", "method": "GET", "authenticated": true, "taskId": "task-1" },
+    "expected": { "status": 200, "taskStatus": "SUCCEEDED" }
+  },
+  {
+    "id": "RAG-API-009",
+    "module": "RAG 索引任务 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "缺少任务 ID 应返回 400",
+    "input": { "route": "rag-index", "method": "GET", "authenticated": true },
+    "expected": { "status": 400, "error": "缺少任务 ID" }
+  },
+  {
+    "id": "RAG-API-010",
+    "module": "RAG 索引任务 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "鉴权",
+    "description": "未登录查询任务应返回 401",
+    "input": { "route": "rag-index", "method": "GET", "authenticated": false, "taskId": "task-1" },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "RAG-API-011",
+    "module": "RAG 索引任务 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "授权",
+    "description": "查询其他用户任务应返回 404",
+    "input": { "route": "rag-index", "method": "GET", "authenticated": true, "taskId": "task-1", "taskNotFound": true },
+    "expected": { "status": 404, "error": "任务不存在或无权访问" }
+  }
+]

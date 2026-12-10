@@ -1,0 +1,422 @@
+[
+  {
+    "id": "GEN-001",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "选择题答案一致时应自动校验通过",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-001",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>1+1=?</p>",
+        "answer": "<p>正确答案：B</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "读题", "content": "题目要求计算 1+1。" },
+          { "title": "计算", "content": "两个 1 相加得到 2。" }
+        ],
+        "finalAnswer": "B",
+        "confidence": 0.94,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "auto",
+      "needsReview": false,
+      "verifiedBy": "auto",
+      "source": "ai",
+      "formatValid": true,
+      "minConfidence": 0.75
+    }
+  },
+  {
+    "id": "GEN-002",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "选择题答案不一致时应降低置信度并要求复核",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-002",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>1+1=?</p>",
+        "answer": "<p>正确答案：B</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "读题", "content": "题目要求计算 1+1。" },
+          { "title": "计算", "content": "得出结果。" }
+        ],
+        "finalAnswer": "A",
+        "confidence": 0.98,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "mismatch",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "ai",
+      "formatValid": true,
+      "maxConfidence": 0.3
+    }
+  },
+  {
+    "id": "GEN-003",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "计算题整数答案一致时应自动校验通过",
+    "input": {
+      "question": {
+        "sourceKey": "CMATH:q-003",
+        "type": "CALCULATION",
+        "content": "<p>99-90=?</p>",
+        "answer": "<p>正确答案：9</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "列式", "content": "99 减去 90。" },
+          { "title": "计算", "content": "结果为 9。" }
+        ],
+        "finalAnswer": "9",
+        "confidence": 0.91,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "auto",
+      "needsReview": false,
+      "verifiedBy": "auto",
+      "source": "ai",
+      "formatValid": true
+    }
+  },
+  {
+    "id": "GEN-004",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "计算题分数与小数等价时应自动校验通过",
+    "input": {
+      "question": {
+        "sourceKey": "CMATH:q-004",
+        "type": "CALCULATION",
+        "content": "<p>1除以2等于多少？</p>",
+        "answer": "<p>正确答案：0.5</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "列式", "content": "1 除以 2。" },
+          { "title": "化简", "content": "写成分数是 1/2。" }
+        ],
+        "finalAnswer": "1/2",
+        "confidence": 0.88,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "auto",
+      "needsReview": false,
+      "verifiedBy": "auto",
+      "source": "ai",
+      "formatValid": true
+    }
+  },
+  {
+    "id": "GEN-005",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "证明题只做格式检查并强制人工复核",
+    "input": {
+      "question": {
+        "sourceKey": "PROOF:q-005",
+        "type": "PROOF",
+        "content": "<p>证明两直线平行。</p>",
+        "answer": "<p>证明略</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "已知", "content": "记录已知条件。" },
+          { "title": "推导", "content": "按几何定理推导。" }
+        ],
+        "finalAnswer": "略",
+        "confidence": 0.99,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "format-only",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "ai",
+      "formatValid": true
+    }
+  },
+  {
+    "id": "GEN-006",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "AI 返回非 JSON 时应回退规则解析",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-006",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>2+2=?</p>",
+        "answer": "<p>正确答案：C</p>"
+      },
+      "aiContent": "这不是 JSON"
+    },
+    "expected": {
+      "verification": "unknown",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "rule",
+      "formatValid": true,
+      "contains": "不是合法 JSON"
+    }
+  },
+  {
+    "id": "GEN-007",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "AI 异常时应回退规则解析并记录原因",
+    "input": {
+      "question": {
+        "sourceKey": "CMATH:q-007",
+        "type": "CALCULATION",
+        "content": "<p>3+4=?</p>",
+        "answer": "<p>正确答案：7</p>"
+      },
+      "aiError": "AI 不可用"
+    },
+    "expected": {
+      "verification": "unknown",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "rule",
+      "formatValid": true,
+      "contains": "AI 不可用"
+    }
+  },
+  {
+    "id": "GEN-008",
+    "module": "AI 解析写入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "已有解析时默认不覆盖",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-008",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>题干</p>",
+        "answer": "<p>正确答案：B</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "读题", "content": "步骤一。" },
+          { "title": "计算", "content": "步骤二。" }
+        ],
+        "finalAnswer": "B",
+        "confidence": 0.9,
+        "needsReview": false
+      },
+      "store": { "existingAnalysis": "<p>已有可信解析</p>", "version": 2, "force": false }
+    },
+    "expected": { "applied": false, "reason": "EXISTING_ANALYSIS", "saves": 0 }
+  },
+  {
+    "id": "GEN-009",
+    "module": "AI 解析写入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "显式重新生成时应覆盖解析并递增版本",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-009",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>题干</p>",
+        "answer": "<p>正确答案：B</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "读题", "content": "步骤一。" },
+          { "title": "计算", "content": "步骤二。" }
+        ],
+        "finalAnswer": "B",
+        "confidence": 0.9,
+        "needsReview": false
+      },
+      "store": { "existingAnalysis": "<p>已有可信解析</p>", "version": 2, "force": true }
+    },
+    "expected": {
+      "applied": true,
+      "version": 3,
+      "saves": 1,
+      "verifiedBy": "auto",
+      "needsReview": false
+    }
+  },
+  {
+    "id": "GEN-010",
+    "module": "AI 解析写入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "题目不存在时不应写入版本",
+    "input": {
+      "question": {
+        "sourceKey": "TAL_SCQ5K_CN:q-010",
+        "type": "SINGLE_CHOICE",
+        "content": "<p>题干</p>",
+        "answer": "<p>正确答案：B</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "读题", "content": "步骤一。" },
+          { "title": "计算", "content": "步骤二。" }
+        ],
+        "finalAnswer": "B",
+        "confidence": 0.9,
+        "needsReview": false
+      },
+      "store": { "existingAnalysis": null, "version": 1, "force": false, "questionNotFound": true }
+    },
+    "expected": { "applied": false, "reason": "QUESTION_NOT_FOUND", "saves": 0 }
+  },
+  {
+    "id": "GEN-011",
+    "module": "AI 解析写入",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "需要复核的解析写入时应保持待审核状态",
+    "input": {
+      "question": {
+        "sourceKey": "PROOF:q-011",
+        "type": "PROOF",
+        "content": "<p>证明题</p>",
+        "answer": "<p>证明略</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "已知", "content": "步骤一。" },
+          { "title": "推导", "content": "步骤二。" }
+        ],
+        "finalAnswer": "略",
+        "confidence": 0.95,
+        "needsReview": false
+      },
+      "store": { "existingAnalysis": null, "version": 1, "force": false }
+    },
+    "expected": { "applied": true, "version": 2, "saves": 1, "needsReview": true, "verifiedBy": "none" }
+  },
+  {
+    "id": "GEN-012",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "步骤数不足时应标记格式非法并强制复核",
+    "input": {
+      "question": {
+        "sourceKey": "CMATH:q-012",
+        "type": "CALCULATION",
+        "content": "<p>5+5=?</p>",
+        "answer": "<p>正确答案：10</p>"
+      },
+      "ai": {
+        "steps": [{ "title": "唯一", "content": "5+5=10" }],
+        "finalAnswer": "10",
+        "confidence": 0.95,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "auto",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "ai",
+      "formatValid": false
+    }
+  },
+  {
+    "id": "GEN-013",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "判断题答案一致时应自动校验通过",
+    "input": {
+      "question": {
+        "sourceKey": "TF:q-013",
+        "type": "TRUE_FALSE",
+        "content": "<p>1+1=2 是否正确？</p>",
+        "answer": "<p>正确答案：正确</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "判断", "content": "1+1 确实等于 2。" },
+          { "title": "结论", "content": "说法正确。" }
+        ],
+        "finalAnswer": "正确",
+        "confidence": 0.92,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "auto",
+      "needsReview": false,
+      "verifiedBy": "auto",
+      "source": "ai",
+      "formatValid": true
+    }
+  },
+  {
+    "id": "GEN-014",
+    "module": "AI 解析生成与校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "无确定性校验规则的题型应标记未知并复核",
+    "input": {
+      "question": {
+        "sourceKey": "OTHER:q-014",
+        "type": "OTHER",
+        "content": "<p>开放题</p>",
+        "answer": "<p>参考答案</p>"
+      },
+      "ai": {
+        "steps": [
+          { "title": "理解", "content": "理解题意。" },
+          { "title": "作答", "content": "给出参考答案。" }
+        ],
+        "finalAnswer": "参考答案",
+        "confidence": 0.9,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "verification": "unknown",
+      "needsReview": true,
+      "verifiedBy": "none",
+      "source": "ai",
+      "formatValid": true,
+      "maxConfidence": 0.6
+    }
+  }
+]

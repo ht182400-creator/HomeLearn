@@ -1,0 +1,7 @@
+# 本地扫描版 PDF OCR 依赖（Python 3.9+，推荐虚拟环境 .venv-ocr）
+# 安装命令：python -m venv .venv-ocr && .venv-ocr/Scripts/python -m pip install -r requirements-ocr.txt
+paddlepaddle==3.3.0
+paddleocr==3.8.0
+paddlex==3.8.0
+pypdfium2==5.15.2
+pillow==12.1.0

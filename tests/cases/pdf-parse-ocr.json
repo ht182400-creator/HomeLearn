@@ -1,0 +1,59 @@
+[
+  {
+    "id": "PDFOCR-001",
+    "module": "PDF 解析接口",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "文本层为空时调用 OCR、按题裁剪并返回图片数量",
+    "input": {
+      "ocrAvailable": true,
+      "textLayer": "",
+      "imageCount": 1
+    },
+    "expected": {
+      "status": 200,
+      "ocrUsed": true,
+      "imageCount": 1,
+      "attachCalled": true,
+      "cleanupCalled": true
+    }
+  },
+  {
+    "id": "PDFOCR-002",
+    "module": "PDF 解析接口",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "异常场景",
+    "description": "本地 OCR 未就绪时返回友好错误且不触发裁剪",
+    "input": {
+      "ocrAvailable": false,
+      "textLayer": ""
+    },
+    "expected": {
+      "status": 400,
+      "errorContains": "本地 PaddleOCR 尚未就绪",
+      "attachCalled": false,
+      "cleanupCalled": false
+    }
+  },
+  {
+    "id": "PDFOCR-003",
+    "module": "PDF 解析接口",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "文本层有效时不应调用 OCR 与裁剪",
+    "input": {
+      "ocrAvailable": true,
+      "textLayer": "这是一份包含足够文本内容的试卷，第一题求面积。"
+    },
+    "expected": {
+      "status": 200,
+      "ocrUsed": false,
+      "imageCount": 0,
+      "attachCalled": false,
+      "cleanupCalled": false
+    }
+  }
+]

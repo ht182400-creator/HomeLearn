@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/db";
-import { UpdateQuestionSchema } from "@/lib/validators/question";
+import { ReviewQuestionSchema, UpdateQuestionSchema } from "@/lib/validators/question";
 import { authOptions } from "@/lib/auth";
-import { Prisma, Grade } from "@prisma/client";
+import {
+  buildReviewUpdate,
+  canManageQuestion,
+  getUserRole,
+} from "@/lib/services/question-admin";
+import { Grade } from "@prisma/client";
 
 // 有效的年级枚举值
 const VALID_GRADES: Grade[] = [
@@ -38,8 +43,9 @@ export async function GET(
       return NextResponse.json({ error: "题目不存在" }, { status: 404 });
     }
 
-    // 验证权限（只有创建者或管理员可以查看）
-    if (question.userId !== session.user.id) {
+    // 验证权限（创建者或管理员可以查看）
+    const role = await getUserRole(session.user.id);
+    if (!canManageQuestion(question.userId, session.user.id, role)) {
       return NextResponse.json({ error: "无权限查看" }, { status: 403 });
     }
 
@@ -81,7 +87,8 @@ export async function PUT(
       return NextResponse.json({ error: "题目不存在" }, { status: 404 });
     }
 
-    if (existingQuestion.userId !== session.user.id) {
+    const role = await getUserRole(session.user.id);
+    if (!canManageQuestion(existingQuestion.userId, session.user.id, role)) {
       return NextResponse.json({ error: "无权限修改" }, { status: 403 });
     }
 
@@ -173,6 +180,58 @@ export async function PUT(
   }
 }
 
+// PATCH /api/questions/[id] - 审核发布或驳回题目（阶段4）
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "请先登录" }, { status: 401 });
+    }
+
+    const body = ReviewQuestionSchema.parse(await request.json());
+
+    const question = await prisma.question.findUnique({
+      where: { id: params.id },
+    });
+    if (!question) {
+      return NextResponse.json({ error: "题目不存在" }, { status: 404 });
+    }
+    const role = await getUserRole(session.user.id);
+    if (!canManageQuestion(question.userId, session.user.id, role)) {
+      return NextResponse.json({ error: "无权限审核" }, { status: 403 });
+    }
+
+    const update = buildReviewUpdate(question, body.action, body.rejectReason, session.user.id);
+    const [, updatedQuestion] = await prisma.$transaction([
+      prisma.questionVersion.create({ data: update.versionData }),
+      prisma.question.update({
+        where: { id: question.id },
+        data: update.questionData,
+      }),
+    ]);
+
+    return NextResponse.json({
+      message: body.action === 'APPROVE' ? "题目已审核发布" : "题目已驳回",
+      question: updatedQuestion,
+    });
+  } catch (error: any) {
+    console.error("Failed to review question:", error);
+    if (error?.name === "ZodError") {
+      return NextResponse.json(
+        { error: "审核参数错误", details: error.errors },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json(
+      { error: "审核题目失败" },
+      { status: 500 }
+    );
+  }
+}
+
 // DELETE /api/questions/[id] - 删除题目
 export async function DELETE(
   request: NextRequest,
@@ -193,7 +252,8 @@ export async function DELETE(
       return NextResponse.json({ error: "题目不存在" }, { status: 404 });
     }
 
-    if (existingQuestion.userId !== session.user.id) {
+    const role = await getUserRole(session.user.id);
+    if (!canManageQuestion(existingQuestion.userId, session.user.id, role)) {
       return NextResponse.json({ error: "无权限删除" }, { status: 403 });
     }
 

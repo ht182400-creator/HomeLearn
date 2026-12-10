@@ -1,0 +1,266 @@
+[
+  {
+    "id": "CROP-001",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "中文章节标题不裁剪，题干之间的无文字图形保留在裁剪区域内",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 1000,
+          "height": 1600,
+          "lines": [
+            { "text": "一、选择题", "box": [50, 40, 300, 70] },
+            { "text": "1.如图，求角度。", "box": [50, 100, 500, 130] },
+            { "text": "图形标注", "box": [400, 150, 600, 250] },
+            { "text": "2.填空。", "box": [50, 300, 500, 330] }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "groupCount": 2,
+      "numbers": ["1", "2"],
+      "firstKey": "1-1",
+      "firstRectY2GreaterThan": 250,
+      "cropCount": 2
+    }
+  },
+  {
+    "id": "CROP-002",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "等价类",
+    "description": "圈号题号归一化为阿拉伯数字后仍能与题目匹配",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 800,
+          "height": 1200,
+          "lines": [
+            { "text": "①如图求面积。", "box": [40, 80, 600, 110] },
+            { "text": "2.求周长。", "box": [40, 260, 600, 290] }
+          ]
+        }
+      ],
+      "questions": [
+        { "number": "1", "content": "第一题" },
+        { "number": "2", "content": "第二题" }
+      ]
+    },
+    "expected": {
+      "mappedIndexes": [0, 1]
+    }
+  },
+  {
+    "id": "CROP-003",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "图片题内容包含原图与转义后的 OCR 辅助文字",
+    "input": {
+      "text": "1.若 a<b 且 x>0",
+      "dataUrls": ["data:image/jpeg;base64,QUJD"]
+    },
+    "expected": {
+      "contains": ["<details", "<img", "&lt;", "&gt;", "识别文字（辅助）"]
+    }
+  },
+  {
+    "id": "CROP-004",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "非法图片 Data URL 应被忽略并保留原始 OCR 文本",
+    "input": {
+      "text": "原题文本",
+      "dataUrls": ["http://example.com/fake.jpg"]
+    },
+    "expected": {
+      "contentEquals": "原题文本"
+    }
+  },
+  {
+    "id": "CROP-005",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "裁剪脚本返回图片后写入题目内容并统计图片数",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 1000,
+          "height": 1600,
+          "lines": [
+            { "text": "1.如图，求角度。", "box": [50, 100, 500, 130] },
+            { "text": "2.填空。", "box": [50, 300, 500, 330] }
+          ]
+        }
+      ],
+      "questions": [
+        { "number": "1", "content": "第一题" },
+        { "number": "2", "content": "第二题" }
+      ],
+      "stdout": "{\"ok\":true,\"images\":[{\"key\":\"1-0\",\"pageNumber\":1,\"rect\":[0,86,1000,144],\"dataUrl\":\"data:image/jpeg;base64,QUJD\",\"width\":1000,\"height\":58},{\"key\":\"1-1\",\"pageNumber\":1,\"rect\":[0,286,1000,344],\"dataUrl\":\"data:image/jpeg;base64,REVG\",\"width\":1000,\"height\":58}]}"
+    },
+    "expected": {
+      "imageCount": 2,
+      "contentContains": "data:image/jpeg;base64,QUJD"
+    }
+  },
+  {
+    "id": "CROP-006",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "异常场景",
+    "description": "裁剪进程失败时保留 OCR 文本并返回告警",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 800,
+          "height": 1200,
+          "lines": [
+            { "text": "1.如图，求角度。", "box": [50, 100, 500, 130] }
+          ]
+        }
+      ],
+      "questions": [{ "number": "1", "content": "原题文本" }],
+      "execError": "crop failed"
+    },
+    "expected": {
+      "imageCount": 0,
+      "warningContains": "已保留 OCR 识别文字",
+      "contentEquals": "原题文本"
+    }
+  },
+  {
+    "id": "CROP-007",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "OCR 页面没有文本行时不产生裁剪请求",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 800,
+          "height": 1200,
+          "lines": []
+        }
+      ],
+      "questions": [{ "number": "1", "content": "原题文本" }]
+    },
+    "expected": {
+      "imageCount": 0,
+      "contentEquals": "原题文本"
+    }
+  },
+  {
+    "id": "CROP-008",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "题干下方无文字图形与选项应延伸到下一题题号前",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 1000,
+          "height": 1600,
+          "lines": [
+            { "text": "8.把下面的每组算式合并成一个综合算式。", "box": [50, 100, 900, 130] },
+            { "text": "A. 12÷3", "box": [60, 200, 300, 230] },
+            { "text": "9.下一题", "box": [50, 520, 500, 550] }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "groupCount": 2,
+      "firstRectY2GreaterThan": 500,
+      "firstRectY2LessThan": 520
+    }
+  },
+  {
+    "id": "CROP-009",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "本页最后一题应延伸到页面底部以保留图形和选项",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 800,
+          "height": 1200,
+          "lines": [
+            { "text": "10.最后一道题", "box": [50, 100, 700, 130] },
+            { "text": "图形标注", "box": [200, 300, 600, 600] }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "groupCount": 1,
+      "firstRectY2GreaterThan": 1180,
+      "firstRectY2LessThanOrEqual": 1200
+    }
+  },
+  {
+    "id": "CROP-010",
+    "module": "按题图片裁剪",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "跨页题目按各自页面底部截断，不把下一页题号并入上一页",
+    "input": {
+      "pages": [
+        {
+          "pageNumber": 1,
+          "imageFile": "page_001.jpg",
+          "width": 800,
+          "height": 800,
+          "lines": [
+            { "text": "6.下面图可以用（3+2）×4解决。", "box": [50, 100, 700, 130] },
+            { "text": "图形标注", "box": [150, 200, 650, 600] }
+          ]
+        },
+        {
+          "pageNumber": 2,
+          "imageFile": "page_002.jpg",
+          "width": 800,
+          "height": 800,
+          "lines": [
+            { "text": "7.下一页题目", "box": [50, 100, 700, 130] }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "groupCount": 2,
+      "firstRectY2GreaterThan": 780,
+      "firstRectY2LessThanOrEqual": 800
+    }
+  }
+]

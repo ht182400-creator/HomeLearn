@@ -1,0 +1,137 @@
+[
+  {
+    "id": "IDX-JOB-001",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "首次提交应创建排队任务",
+    "input": { "userId": "parent-1", "limit": 50, "now": "2026-12-09T12:00:00.000Z", "jobs": [] },
+    "expected": { "status": "QUEUED", "limit": 50, "attempts": 0, "jobCount": 1 }
+  },
+  {
+    "id": "IDX-JOB-002",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "同一用户重复提交应复用活动任务",
+    "input": {
+      "userId": "parent-1",
+      "limit": 50,
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "QUEUED", "limit": 50, "attempts": 0, "runAt": "2026-12-09T12:00:00.000Z" }]
+    },
+    "expected": { "taskId": "job-1", "jobCount": 1 }
+  },
+  {
+    "id": "IDX-JOB-003",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "领取任务应进入运行中并记录尝试次数",
+    "input": {
+      "workerId": "worker-1",
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "QUEUED", "limit": 50, "attempts": 0, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "status": "RUNNING", "attempts": 1, "lockedBy": "worker-1" }
+  },
+  {
+    "id": "IDX-JOB-004",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "任务成功应写入统计并释放活动键",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "result": { "scanned": 2, "indexed": 1, "skipped": 1, "failed": 0 },
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "RUNNING", "limit": 50, "attempts": 1, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "status": "SUCCEEDED", "indexed": 1, "activeKey": null, "finishedAt": "2026-12-09T12:00:00.000Z" }
+  },
+  {
+    "id": "IDX-JOB-005",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "未达上限的失败应按退避重新排队",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "RUNNING", "limit": 50, "attempts": 1, "maxAttempts": 3, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "status": "QUEUED", "runAt": "2026-12-09T12:00:01.000Z", "lastError": "TypeError", "lockedAt": null }
+  },
+  {
+    "id": "IDX-JOB-006",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "达到最大尝试次数应进入失败终态",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "RUNNING", "limit": 50, "attempts": 3, "maxAttempts": 3, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "status": "FAILED", "activeKey": null, "finishedAt": "2026-12-09T12:00:00.000Z" }
+  },
+  {
+    "id": "IDX-JOB-007",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "超时的运行中任务应被回收重新排队",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "RUNNING", "limit": 50, "attempts": 1, "maxAttempts": 3, "lockedAt": "2026-12-09T11:53:00.000Z", "runAt": "2026-12-09T11:52:00.000Z" }]
+    },
+    "expected": { "recovered": 1, "status": "QUEUED", "lockedAt": null }
+  },
+  {
+    "id": "IDX-JOB-008",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "授权",
+    "description": "其他用户不得查询任务状态",
+    "input": {
+      "userId": "parent-2",
+      "taskId": "job-1",
+      "now": "2026-12-09T12:00:00.000Z",
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "QUEUED", "limit": 50, "attempts": 0, "runAt": "2026-12-09T12:00:00.000Z" }]
+    },
+    "expected": { "task": null }
+  },
+  {
+    "id": "IDX-JOB-009",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "worker 应领取并执行到期任务至成功",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "result": { "scanned": 1, "indexed": 1, "skipped": 0, "failed": 0 },
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "QUEUED", "limit": 50, "attempts": 0, "maxAttempts": 3, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "processed": 1, "status": "SUCCEEDED", "indexed": 1, "workerCalls": 1 }
+  },
+  {
+    "id": "IDX-JOB-010",
+    "module": "RAG索引任务",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "worker 执行失败应保留任务并等待重试",
+    "input": {
+      "now": "2026-12-09T12:00:00.000Z",
+      "runThrows": true,
+      "jobs": [{ "id": "job-1", "userId": "parent-1", "activeKey": "rag-index:parent-1", "status": "QUEUED", "limit": 50, "attempts": 0, "maxAttempts": 3, "runAt": "2026-12-09T11:59:00.000Z" }]
+    },
+    "expected": { "processed": 1, "status": "QUEUED", "attempts": 1, "lastError": "TypeError" }
+  }
+]

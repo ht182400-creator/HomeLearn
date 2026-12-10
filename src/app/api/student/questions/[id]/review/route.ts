@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChildSession } from "@/lib/child-session";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 /**
  * 提交复习结果
@@ -61,7 +62,9 @@ export async function POST(
         attempts: { increment: 1 },
         lastAttempt: new Date(),
         lastReview: new Date(),
-        wrongAnswer: answer ? { answer } : wrongQuestion.wrongAnswer,
+        wrongAnswer: answer
+          ? ({ answer } as Prisma.InputJsonValue)
+          : (wrongQuestion.wrongAnswer as Prisma.InputJsonValue | undefined),
       },
     });
 

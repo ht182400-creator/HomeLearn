@@ -58,6 +58,8 @@ export async function POST(request: NextRequest) {
     const evaluation = await mockEvaluationProcess()
 
     return NextResponse.json({
+      // 当前为演示实现，评分并非真实语音评测，前端需明确提示用户
+      demoMode: true,
       id: `eval_${Date.now()}`,
       status: 'completed',
       audioUrl: null, // 实际项目中应保存音频文件并返回URL

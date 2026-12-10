@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+// 单次批量操作题数上限，避免一次事务过大
+const BATCH_MAX_QUESTIONS = 100;
+// 单次批量操作最少题数
+const BATCH_MIN_QUESTIONS = 1;
+
 // 题目类型枚举
 export const QuestionTypeEnum = z.enum([
   "SINGLE_CHOICE",    // 单选题
@@ -24,6 +29,27 @@ export const DifficultyEnum = z.enum([
 ]);
 
 export type Difficulty = z.infer<typeof DifficultyEnum>;
+
+// 题目来源枚举（阶段4筛选）
+export const QuestionSourceEnum = z.enum([
+  "MANUAL",
+  "AI_GENERATE",
+  "IMPORT",
+  "COPY",
+  "OPEN_DATASET",
+]);
+
+// 审核状态枚举（阶段4筛选）
+export const AuthStatusEnum = z.enum(["PENDING", "APPROVED", "REJECTED"]);
+
+// 解析可信度枚举（metadata.verified_by / verifiedBy 双键兼容）
+export const VerifiedByEnum = z.enum(["none", "auto", "teacher"]);
+
+// 家长审核操作验证
+export const ReviewQuestionSchema = z.object({
+  action: z.enum(["APPROVE", "REJECT"]),
+  rejectReason: z.string().max(500, "驳回原因不能超过500字").optional(),
+});
 
 // 创建题目验证
 export const CreateQuestionSchema = z.object({
@@ -87,9 +113,43 @@ export const QueryQuestionsSchema = z.object({
   difficulty: z.coerce.number().min(1).max(5).optional(),
   grade: z.string().optional(),
   keyword: z.string().optional(),
+  source: QuestionSourceEnum.optional(),
+  authStatus: AuthStatusEnum.optional(),
+  verifiedBy: VerifiedByEnum.optional(),
+  editionId: z.string().optional(),
+  keyPointId: z.string().optional(),
+  // 管理视角：mine=当前用户，all=全库（服务端仍会校验管理员角色）
+  scope: z.enum(["mine", "all"]).default("mine"),
   page: z.coerce.number().min(1).default(1),
   pageSize: z.coerce.number().min(1).max(100).default(20),
 });
+
+// 批量题目 ID 列表
+const BatchQuestionIdsSchema = z.object({
+  ids: z.array(z.string().min(1))
+    .min(BATCH_MIN_QUESTIONS, "至少选择一道题目")
+    .max(BATCH_MAX_QUESTIONS, "单次最多操作100道题目"),
+});
+
+// 批量删除请求验证
+export const BatchDeleteSchema = BatchQuestionIdsSchema.extend({
+  action: z.literal("DELETE"),
+});
+
+// 删除全部题目请求验证：必须显式确认，scope 决定当前账号或管理员全库
+export const DeleteAllQuestionsSchema = z.object({
+  scope: z.enum(["mine", "all"]).default("mine"),
+  confirmed: z.literal(true),
+});
+
+// 批量审核请求验证
+export const BatchReviewSchema = BatchQuestionIdsSchema.extend({
+  action: z.enum(["APPROVE", "REJECT"]),
+  rejectReason: z.string().max(500, "驳回原因不能超过500字").optional(),
+});
+
+/** 批量题目操作联合类型 */
+export type BatchQuestionAction = z.infer<typeof BatchReviewSchema>["action"] | "DELETE";
 
 // AI 生成题目验证
 export const AIGenerateQuestionSchema = z.object({
@@ -131,6 +191,8 @@ export const AnswerFormatHints: Record<QuestionType, string> = {
   CALCULATION: "输入计算过程和最终答案",
   PROOF: "输入证明过程",
   COMPREHENSIVE: "输入完整解答过程",
+  FREE_RESPONSE: "输入完整文字解答",
+  OTHER: "按题目实际要求输入答案",
 };
 
 // 导出类型供其他地方使用

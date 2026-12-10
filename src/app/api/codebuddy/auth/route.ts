@@ -8,7 +8,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import * as crypto from 'crypto';
-import * as jwt from 'jsonwebtoken';
 import { getCodeBuddyNative, getCredentialsDir } from '@/lib/codebuddy/codebuddy-native';
 import * as fs from 'fs';
 import * as path from 'path';

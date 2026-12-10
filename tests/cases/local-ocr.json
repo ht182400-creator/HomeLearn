@@ -1,0 +1,113 @@
+[
+  {
+    "id": "LOCAL-OCR-001",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "PaddleOCR 返回合法 JSON 时应还原文本与页数",
+    "input": {
+      "accessOk": true,
+      "stdout": "{\"ok\":true,\"pageCount\":2,\"text\":\"第 1 页\\n题目一\\n\\n第 2 页\\n题目二\"}"
+    },
+    "expected": {
+      "textContains": "题目一",
+      "pageCount": 2
+    }
+  },
+  {
+    "id": "LOCAL-OCR-002",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "异常场景",
+    "description": "虚拟环境缺失时应给出友好提示",
+    "input": {
+      "accessOk": false
+    },
+    "expected": {
+      "errorContains": "本地 PaddleOCR 未就绪"
+    }
+  },
+  {
+    "id": "LOCAL-OCR-003",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "Python stdout 非 JSON 时应提示结果格式异常",
+    "input": {
+      "accessOk": true,
+      "stdout": "not-json"
+    },
+    "expected": {
+      "errorContains": "返回格式异常"
+    }
+  },
+  {
+    "id": "LOCAL-OCR-004",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "异常场景",
+    "description": "Python 返回 ok=false 时应透出业务错误",
+    "input": {
+      "accessOk": true,
+      "stdout": "{\"ok\":false,\"error\":\"模型未下载\"}"
+    },
+    "expected": {
+      "errorContains": "模型未下载"
+    }
+  },
+  {
+    "id": "LOCAL-OCR-005",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "异常场景",
+    "description": "Python 进程失败时应包装为友好错误",
+    "input": {
+      "accessOk": true,
+      "execError": "timeout"
+    },
+    "expected": {
+      "errorContains": "本地 OCR 调用异常"
+    }
+  },
+  {
+    "id": "LOCAL-OCR-006",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "配置合法超时时应按环境变量覆盖默认超时",
+    "input": {
+      "accessOk": true,
+      "ocrTimeoutMs": "1200000",
+      "stdout": "{\"ok\":true,\"pageCount\":1,\"text\":\"题目一\"}"
+    },
+    "expected": {
+      "textContains": "题目一",
+      "pageCount": 1,
+      "execTimeoutMs": 1200000
+    }
+  },
+  {
+    "id": "LOCAL-OCR-007",
+    "module": "本地 OCR",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "超时配置非法时应回退到默认 15 分钟",
+    "input": {
+      "accessOk": true,
+      "ocrTimeoutMs": "not-a-number",
+      "stdout": "{\"ok\":true,\"pageCount\":1,\"text\":\"题目一\"}"
+    },
+    "expected": {
+      "textContains": "题目一",
+      "pageCount": 1,
+      "execTimeoutMs": 900000
+    }
+  }
+]

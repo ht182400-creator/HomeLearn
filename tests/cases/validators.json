@@ -1,0 +1,52 @@
+[
+  {
+    "id": "VALID-001",
+    "module": "输入校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空消息内容应被拒绝",
+    "input": { "schema": "SendMessageSchema", "content": "" },
+    "expected": { "success": false }
+  },
+  {
+    "id": "VALID-002",
+    "module": "输入校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超过 2000 字符的消息应被拒绝",
+    "input": { "schema": "SendMessageSchema", "contentLength": 2001 },
+    "expected": { "success": false }
+  },
+  {
+    "id": "VALID-003",
+    "module": "输入校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "合法消息应通过校验",
+    "input": { "schema": "SendMessageSchema", "content": "这道题怎么解？" },
+    "expected": { "success": true }
+  },
+  {
+    "id": "VALID-004",
+    "module": "输入校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "上下文截断应保留最新消息",
+    "input": { "maxTokens": 1, "messages": 5 },
+    "expected": { "containsLast": true }
+  },
+  {
+    "id": "VALID-005",
+    "module": "输入校验",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "错误推测",
+    "description": "非法题型应被拒绝",
+    "input": { "schema": "CreateQuestionSchema", "type": "INVALID_TYPE" },
+    "expected": { "success": false }
+  }
+]

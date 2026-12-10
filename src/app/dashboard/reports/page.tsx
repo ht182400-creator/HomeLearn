@@ -160,7 +160,7 @@ export default function ReportsPage() {
           // 如果没从 summary 提取到，则用完成的任务/会话数估算
           if (totalPractice === 0 && totalQuestions > 0) {
             // 没有精确的练习次数时，至少显示有题目完成
-            totalPractice = reportsList.filter(r => r.totalQuestions > 0).length;
+            totalPractice = reportsList.filter((r: { totalQuestions: number }) => r.totalQuestions > 0).length;
           }
 
           setSummary({

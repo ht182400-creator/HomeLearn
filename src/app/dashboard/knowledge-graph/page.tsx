@@ -292,9 +292,9 @@ export default function KnowledgeGraphPage() {
                 <Slider
                   value={zoom}
                   onValueChange={setZoom}
-                  min={[0.5]}
-                  max={[2]}
-                  step={[0.1]}
+                  min={0.5}
+                  max={2}
+                  step={0.1}
                 />
               </div>
 

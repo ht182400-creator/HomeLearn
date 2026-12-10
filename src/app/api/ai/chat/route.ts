@@ -104,6 +104,8 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({
+      // 当前为演示实现，回复来自关键词匹配而非真实 AI 模型
+      demoMode: true,
       success: true,
       data: {
         userMessage,

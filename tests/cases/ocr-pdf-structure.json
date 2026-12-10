@@ -1,0 +1,56 @@
+[
+  {
+    "id": "PYOCR-001",
+    "module": "PaddleOCR 结果结构",
+    "language": "Python",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "rec_boxes 四元组应转为裁剪矩形并保留行文本",
+    "input": {
+      "result": {
+        "rec_texts": ["1.如图求面积"],
+        "rec_boxes": [[10, 20, 200, 60]]
+      },
+      "width": 800,
+      "height": 1000
+    },
+    "expected": {
+      "lines": [{ "text": "1.如图求面积", "box": [10, 20, 200, 60] }]
+    }
+  },
+  {
+    "id": "PYOCR-002",
+    "module": "PaddleOCR 结果结构",
+    "language": "Python",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "rec_polys 四点多边形越界后应被裁剪到页面范围",
+    "input": {
+      "result": {
+        "rec_texts": ["2.填空"],
+        "rec_polys": [[[700, 900], [900, 900], [900, 1200], [700, 1200]]]
+      },
+      "width": 800,
+      "height": 1000
+    },
+    "expected": {
+      "lines": [{ "text": "2.填空", "box": [700, 900, 800, 1000] }]
+    }
+  },
+  {
+    "id": "PYOCR-003",
+    "module": "PaddleOCR 结果结构",
+    "language": "Python",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "缺少检测框时行文本仍保留，box 为 null",
+    "input": {
+      "result": { "rec_text": "单识别文本" },
+      "width": 400,
+      "height": 600
+    },
+    "expected": {
+      "lines": [{ "text": "单识别文本", "box": null }]
+    }
+  }
+]

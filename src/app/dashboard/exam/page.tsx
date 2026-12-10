@@ -78,7 +78,11 @@ export default function ExamGeneratorPage() {
   const applyTemplate = (templateId: string) => {
     const template = examTemplates.find(t => t.id === templateId);
     if (template) {
-      setConfig(template.config);
+      // 模板中的 questionTypes 使用 as const，需复制为可变数组以匹配 ExamConfig
+      setConfig({
+        ...template.config,
+        questionTypes: [...template.config.questionTypes],
+      });
       setExamTitle(template.name);
     }
   };

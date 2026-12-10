@@ -4,18 +4,17 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
-  ArrowLeft, 
   Loader2,
   CheckCircle2,
   Clock,
   AlertCircle,
-  BookOpen,
   Eye,
   EyeOff,
   XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { AppShell } from '@/components/layout/app-shell';
 
 interface Task {
   id: string;
@@ -110,47 +109,38 @@ export default function TaskDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <AppShell variant="child" title="任务详情">
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
     );
   }
 
   if (!task) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <Card className="p-8 text-center">
-          <h2 className="text-lg font-medium mb-4">任务不存在</h2>
-          <Link href="/student/tasks">
-            <Button>返回任务列表</Button>
-          </Link>
-        </Card>
-      </div>
+      <AppShell variant="child" title="任务详情">
+        <div className="flex items-center justify-center py-20">
+          <Card className="p-8 text-center">
+            <h1 className="text-lg font-medium mb-4">任务不存在</h1>
+            <Link href="/student/tasks">
+              <Button>返回任务列表</Button>
+            </Link>
+          </Card>
+        </div>
+      </AppShell>
     );
   }
 
   const statusConfig = STATUS_CONFIG[task.status] || STATUS_CONFIG.PENDING;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
-      {/* Header */}
-      <header className="bg-white border-b">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
-            <Link href="/student/tasks">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-bold">任务详情</h1>
-            </div>
-          </div>
-        </div>
-      </header>
+    <AppShell variant="child" title="任务详情">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-slate-900">任务详情</h1>
+      </div>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className="mx-auto max-w-3xl py-2">
         {/* 任务概览 */}
         <Card className={`${statusConfig.bgColor} border-2 mb-6`}>
           <CardContent className="pt-6">
@@ -375,7 +365,7 @@ export default function TaskDetailPage() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

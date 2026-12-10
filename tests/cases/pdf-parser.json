@@ -1,0 +1,30 @@
+[
+  {
+    "id": "PDF-PARSE-001",
+    "module": "PDF 文本提取",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "CMap 与标准字体资源目录应来自 pdfjs-dist 且带结尾分隔符",
+    "input": { "bufferText": "pdf" },
+    "expected": {
+      "cMapPacked": true,
+      "dataLength": 3,
+      "cMapDir": "cmaps",
+      "standardFontDir": "standard_fonts"
+    }
+  },
+  {
+    "id": "PDF-PARSE-002",
+    "module": "PDF 文本提取",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "Node 环境提供轻量画布 API 占位以避免 canvas 依赖告警",
+    "input": {},
+    "expected": {
+      "hasDomMatrix": true,
+      "hasPath2D": true
+    }
+  }
+]

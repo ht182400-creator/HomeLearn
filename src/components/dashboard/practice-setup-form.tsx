@@ -9,23 +9,33 @@ import { Label } from "@/components/ui/label";
 interface Child {
   id: string;
   nickname: string;
-  grade?: { name: string } | null;
+  /** 年级：Prisma Grade 枚举为字符串，兼容既有 { name } 结构 */
+  grade?: string | { name: string } | null;
 }
 
 interface Subject {
   id: string;
   name: string;
-  icon?: string;
+  icon?: string | null;
+}
+
+/**
+ * 将年级字段归一化为可显示文本
+ */
+function formatGrade(grade?: Child['grade']): string {
+  if (!grade) return '';
+  if (typeof grade === 'string') return grade;
+  return grade.name;
 }
 
 interface PracticeSetupFormProps {
-  children: Child[];
+  childOptions: Child[];
   subjects: Subject[];
 }
 
 type PracticeSource = "MANUAL" | "AI" | "WRONG_BOOK" | "REVIEW";
 
-export function PracticeSetupForm({ children, subjects }: PracticeSetupFormProps) {
+export function PracticeSetupForm({ childOptions, subjects }: PracticeSetupFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -95,7 +105,7 @@ export function PracticeSetupForm({ children, subjects }: PracticeSetupFormProps
           选择孩子 <span className="text-red-500">*</span>
         </Label>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {children.map((child) => (
+          {childOptions.map((child) => (
             <button
               key={child.id}
               type="button"
@@ -113,17 +123,17 @@ export function PracticeSetupForm({ children, subjects }: PracticeSetupFormProps
                 <div>
                   <div className="font-medium">{child.nickname}</div>
                   {child.grade && (
-                    <div className="text-xs text-gray-500">{child.grade}</div>
+                    <div className="text-xs text-gray-500">{formatGrade(child.grade)}</div>
                   )}
                 </div>
               </div>
             </button>
           ))}
         </div>
-        {children.length === 0 && (
+        {childOptions.length === 0 && (
           <p className="text-sm text-gray-500">
             暂无孩子账户，请先{" "}
-            <a href="/dashboard/children/new" className="text-blue-500 hover:underline">
+            <a href="/dashboard/childOptions/new" className="text-blue-500 hover:underline">
               添加孩子
             </a>
           </p>

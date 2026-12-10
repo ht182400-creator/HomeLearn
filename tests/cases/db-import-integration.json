@@ -1,0 +1,82 @@
+[
+  {
+    "id": "DB-001",
+    "module": "数据库读写集成",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "TAL 冒烟导入的题目应可查且字段完整",
+    "input": {
+      "datasetId": "TAL_SCQ5K_CN",
+      "sourceKey": "TAL_SCQ5K_CN:c9a5b99bd27f4bccb633cfd24ce74123",
+      "minCount": 200
+    },
+    "expected": {
+      "source": "OPEN_DATASET",
+      "status": "DRAFT",
+      "authStatus": "PENDING",
+      "type": "SINGLE_CHOICE",
+      "license": "MIT",
+      "contentContains": "小数乘法",
+      "answerContains": "B"
+    }
+  },
+  {
+    "id": "DB-002",
+    "module": "数据库读写集成",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "CMATH 正式导入的题目应可查且署名元数据完整",
+    "input": {
+      "datasetId": "CMATH",
+      "sourceKey": "CMATH:169d12a4521752ae",
+      "minCount": 600
+    },
+    "expected": {
+      "source": "OPEN_DATASET",
+      "status": "DRAFT",
+      "authStatus": "PENDING",
+      "type": "CALCULATION",
+      "license": "CC BY 4.0",
+      "grade": 1,
+      "reasoningStep": 1,
+      "numDigits": 2,
+      "contentContains": "芳芳",
+      "answerContains": "9"
+    }
+  },
+  {
+    "id": "DB-003",
+    "module": "数据库读写集成",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "Ape210K 合规门禁应阻止任何正式题目写入",
+    "input": { "datasetId": "APE210K", "count": 0 },
+    "expected": { "count": 0 }
+  },
+  {
+    "id": "DB-004",
+    "module": "数据库读写集成",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "TAL 同文件重跑应命中幂等去重而非重复写入",
+    "input": { "datasetId": "TAL_SCQ5K_CN", "rerun": true },
+    "expected": { "imported": 0, "existing": 200 }
+  },
+  {
+    "id": "DB-005",
+    "module": "数据库读写集成",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "状态转换",
+    "description": "AI 解析应写入 Question.analysis、metadata 与 QuestionVersion",
+    "input": {
+      "sourceKey": "TAL_SCQ5K_CN:c9a5b99bd27f4bccb633cfd24ce74123",
+      "analysisApply": true
+    },
+    "expected": { "verifiedBy": "auto", "needsReview": false }
+  }
+]

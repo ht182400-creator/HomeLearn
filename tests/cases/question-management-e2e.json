@@ -1,0 +1,26 @@
+[
+  {
+    "id": "E2E-QM-001",
+    "description": "题库页应显示难度筛选与分页控件",
+    "input": { "flow": "filters", "canViewAll": false },
+    "expected": { "visibleText": ["批量删除", "第 1 / 3 页，共 3 题"], "queryKey": "difficulty=4" }
+  },
+  {
+    "id": "E2E-QM-002",
+    "description": "管理员应可切换全库视角",
+    "input": { "flow": "scope", "canViewAll": true },
+    "expected": { "visibleText": ["批量删除"], "queryKey": "scope=all", "optionText": "全库题目" }
+  },
+  {
+    "id": "E2E-QM-003",
+    "description": "批量删除应提交选中题目并显示结果",
+    "input": { "flow": "batchDelete", "canViewAll": false },
+    "expected": { "visibleText": ["批量删除"], "action": "DELETE" }
+  },
+  {
+    "id": "E2E-QM-004",
+    "description": "删除全部题目按钮应一次提交当前视角并确认",
+    "input": { "flow": "deleteAll", "canViewAll": false },
+    "expected": { "visibleText": ["删除全部题目"], "queryKey": "scope=mine", "scope": "mine", "confirmed": true }
+  }
+]

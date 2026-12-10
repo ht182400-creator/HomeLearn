@@ -1,0 +1,82 @@
+[
+  {
+    "id": "API-001",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "负面测试",
+    "description": "未登录调用应返回 401",
+    "input": { "authenticated": false, "body": { "questionId": "q1", "analysis": "解析" } },
+    "expected": { "status": 401, "error": "请先登录" }
+  },
+  {
+    "id": "API-002",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "缺少 questionId 应返回 400",
+    "input": { "authenticated": true, "body": { "analysis": "解析" } },
+    "expected": { "status": 400, "error": "缺少题目或解析内容" }
+  },
+  {
+    "id": "API-003",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "缺少 analysis 应返回 400",
+    "input": { "authenticated": true, "body": { "questionId": "q1" } },
+    "expected": { "status": 400 }
+  },
+  {
+    "id": "API-004",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "合法请求返回 200 与脚本",
+    "input": { "authenticated": true, "body": { "questionId": "q1", "analysis": "第一步：计算" } },
+    "expected": { "status": 200, "hasScript": true }
+  },
+  {
+    "id": "API-005",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "构建器返回空时返回 422",
+    "input": { "authenticated": true, "body": { "questionId": "q1", "analysis": "解析" }, "builderReturnsNull": true },
+    "expected": { "status": 422 }
+  },
+  {
+    "id": "API-006",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "错误推测",
+    "description": "构建器抛异常时返回 500 且不泄漏堆栈",
+    "input": { "authenticated": true, "body": { "questionId": "q1", "analysis": "解析" }, "builderThrows": true },
+    "expected": { "status": 500, "noStackLeak": true }
+  },
+  {
+    "id": "API-007",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "合法请求应将 childId 传给业务层（数据隔离）",
+    "input": { "authenticated": true, "body": { "questionId": "q1", "analysis": "解析" }, "expectedChildId": "child-unique" },
+    "expected": { "buildScriptCalledWith": ["q1", "解析", "child-unique"] }
+  },
+  {
+    "id": "API-008",
+    "module": "分镜生成 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "RAG 上下文应作为第五参数透传给构建器",
+    "input": { "authenticated": true, "body": { "questionId": "q1", "analysis": "解析" }, "ragContext": "【校内题库参考】分数加减法口径" },
+    "expected": { "buildScriptCalledWith": ["q1", "解析", "child-1", null, "【校内题库参考】分数加减法口径"] }
+  }
+]

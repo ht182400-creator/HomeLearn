@@ -361,7 +361,10 @@ export async function POST(request: NextRequest) {
     if (successCount > 0) {
       try {
         // 获取成功的变式题记录
-        const successResults = results.filter((r): r is { questionId: string; success: true; id: string } => r.success);
+        const successResults = results.filter(
+          (r): r is { questionId: string; success: true; id: string } =>
+            r.success === true && typeof r.id === 'string'
+        );
         
         // 获取原题目信息（用于确定学科）
         const originalQuestions = await prisma.question.findMany({

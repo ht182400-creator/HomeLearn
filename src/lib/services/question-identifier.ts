@@ -25,6 +25,13 @@ export interface IdentifiedQuestions {
   hasApiKey: boolean
 }
 
+/** 同一题号被多个模式重复匹配的最大间距 */
+const QUESTION_MATCH_DEDUP_DISTANCE = 2
+/** 题号与下一题号距离小于该值时视为章节标题，而非独立题目 */
+const SECTION_HEADER_MAX_LENGTH = 160
+/** 题目内容最短字符数，低于该值视为噪声 */
+const MIN_QUESTION_CONTENT_LENGTH = 6
+
 /**
  * 使用 AI 识别 PDF 中的题目
  */
@@ -51,7 +58,9 @@ export async function identifyQuestionsFromText(
 
   try {
     const { text: response } = await generateText({
-      model: openai('gpt-4o'),
+      // ai v3 期望 LanguageModelV1，而 @ai-sdk/openai v3 返回 V3；
+      // 运行时协议兼容，此处做类型隔离，待统一升级 AI SDK 后移除
+      model: openai('gpt-4o') as unknown as Parameters<typeof generateText>[0]['model'],
       prompt,
     })
 
@@ -88,7 +97,7 @@ function splitQuestionsByRules(
   // 2. 用统一的正则匹配所有题号位置
   // 匹配模式：行首或换行后的题号
   // 支持：1. 1、1．  (1)  ①  第1题  一、
-  const questionRegex = /(?:^|\n)\s*(\d+)[\.、．]|(?:^|\n)\s*\((\d+)\)|(?:^|\n)\s*([①②③④⑤⑥⑦⑧⑨⑩])|(?:^|\n)\s*第\s*(\d+)\s*[题问]|(?:^|\n)\s*([一二三四五六七八九十]+)[、．.]/g
+  const questionRegex = /(?:^|\n)\s*(\d+)[\.、．](?!\d)|(?:^|\n)\s*\((\d+)\)|(?:^|\n)\s*([①②③④⑤⑥⑦⑧⑨⑩])|(?:^|\n)\s*第\s*(\d+)\s*[题问]|(?:^|\n)\s*([一二三四五六七八九十]+)[、．.]/g
 
   const matches: { index: number; number: string }[] = []
   let m: RegExpExecArray | null
@@ -103,60 +112,41 @@ function splitQuestionsByRules(
 
   // 3. 按位置排序并去重（位置相差 < 10 视为同一题号）
   matches.sort((a, b) => a.index - b.index)
-  const uniqueMatches = matches.filter((item, i) => {
+  let questionMatches = matches.filter((item, i) => {
     if (i === 0) return true
-    return item.index - matches[i - 1].index > 10
+    return item.index - matches[i - 1].index > QUESTION_MATCH_DEDUP_DISTANCE
   })
 
-  console.log(`[规则分割] 找到 ${uniqueMatches.length} 个题号位置`)
+  // 行首题号不足时回退到全文题号搜索，兼容 OCR 把题号合并到同一行的情况
+  if (questionMatches.length < 2) {
+    const innerMatches = findInnerQuestionNumbers(cleaned)
+    if (innerMatches.length > questionMatches.length) questionMatches = innerMatches
+  }
 
-  // 4. 分割题目
+  // 章节标题后紧跟题号时不应作为独立题目
+  const filteredMatches = questionMatches.filter((item, index) => {
+    if (!/^[一二三四五六七八九十]+$/.test(item.number)) return true
+    const next = questionMatches[index + 1]
+    return !next || next.index - item.index > SECTION_HEADER_MAX_LENGTH
+  })
+  if (filteredMatches.length > 0) questionMatches = filteredMatches
+
+  console.log(`[规则分割] 找到 ${questionMatches.length} 个题号位置`)
+
+  // 4. 按题号位置分割题目
   const questions: QuestionBlock[] = []
+  for (let i = 0; i < questionMatches.length; i++) {
+    const start = questionMatches[i].index
+    const end = i < questionMatches.length - 1 ? questionMatches[i + 1].index : cleaned.length
+    let content = cleaned.substring(start, end).trim()
+    content = content.replace(/\n+/g, '\n').trim()
 
-  if (uniqueMatches.length >= 2) {
-    // 按题号分割
-    for (let i = 0; i < uniqueMatches.length; i++) {
-      const start = uniqueMatches[i].index
-      const end = i < uniqueMatches.length - 1 ? uniqueMatches[i + 1].index : cleaned.length
-      let content = cleaned.substring(start, end).trim()
-
-      // 清理内容中的多余换行
-      content = content.replace(/\n+/g, '\n').trim()
-
-      if (content.length > 15) {
-        questions.push({
-          number: uniqueMatches[i].number,
-          type: detectQuestionType(content),
-          content: content,
-          confidence: 0.6,
-        })
-      }
-    }
-  } else if (uniqueMatches.length === 1) {
-    // 只找到 1 个题号，可能是整份试卷只有 1 题开头有题号
-    const content = cleaned.substring(uniqueMatches[0].index).trim()
-    // 尝试在内容中找更多题号（不带行首限制的）
-    const innerMatches = findInnerQuestionNumbers(content)
-    if (innerMatches.length >= 2) {
-      for (let i = 0; i < innerMatches.length; i++) {
-        const start = innerMatches[i].index
-        const end = i < innerMatches.length - 1 ? innerMatches[i + 1].index : content.length
-        const chunk = content.substring(start, end).trim()
-        if (chunk.length > 15) {
-          questions.push({
-            number: innerMatches[i].number,
-            type: detectQuestionType(chunk),
-            content: chunk,
-            confidence: 0.55,
-          })
-        }
-      }
-    } else {
+    if (content.length > MIN_QUESTION_CONTENT_LENGTH) {
       questions.push({
-        number: uniqueMatches[0].number,
+        number: questionMatches[i].number,
         type: detectQuestionType(content),
-        content: content.substring(0, 3000),
-        confidence: 0.5,
+        content,
+        confidence: questionMatches.length > 2 ? 0.6 : 0.55,
       })
     }
   }
@@ -188,7 +178,7 @@ function splitQuestionsByRules(
  * 在文本内部查找题号（不带行首限制，用于二次搜索）
  */
 function findInnerQuestionNumbers(text: string): { index: number; number: string }[] {
-  const regex = /(\d+)[\.、．]|\((\d+)\)|([①②③④⑤⑥⑦⑧⑨⑩])|第\s*(\d+)\s*[题问]/g
+  const regex = /(\d+)[\.、．](?!\d)|\((\d+)\)|([①②③④⑤⑥⑦⑧⑨⑩])|第\s*(\d+)\s*[题问]/g
   const matches: { index: number; number: string }[] = []
   let m: RegExpExecArray | null
 
@@ -202,7 +192,7 @@ function findInnerQuestionNumbers(text: string): { index: number; number: string
   // 去重
   return matches.filter((item, i) => {
     if (i === 0) return true
-    return item.index - matches[i - 1].index > 10
+    return item.index - matches[i - 1].index > QUESTION_MATCH_DEDUP_DISTANCE
   })
 }
 

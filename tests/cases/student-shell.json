@@ -1,0 +1,72 @@
+[
+  {
+    "id": "E2E-SHELL-001",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "已掌握题库应显示统一导航与页面标题",
+    "input": { "path": "/student/mastered", "heading": "已掌握题库" },
+    "expected": { "navLink": "错题复习" }
+  },
+  {
+    "id": "E2E-SHELL-002",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "易错题库应显示统一导航与页面标题",
+    "input": { "path": "/student/wrong", "heading": "易错题库" },
+    "expected": { "navLink": "已掌握" }
+  },
+  {
+    "id": "E2E-SHELL-003",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "我的任务应显示统一导航与页面标题",
+    "input": { "path": "/student/tasks", "heading": "我的任务" },
+    "expected": { "navLink": "我的报告" }
+  },
+  {
+    "id": "E2E-SHELL-004",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "错题复习应显示统一导航与页面标题",
+    "input": { "path": "/student/review", "heading": "错题复习|太棒了！" },
+    "expected": { "navLink": "我的任务" }
+  },
+  {
+    "id": "E2E-SHELL-005",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "场景法",
+    "description": "我的报告应显示统一导航与页面标题",
+    "input": { "path": "/student/report", "heading": "我的学习报告" },
+    "expected": { "navLink": "易错题" }
+  },
+  {
+    "id": "E2E-SHELL-006",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "异常场景",
+    "description": "任务详情页不存在时应显示统一导航与空态",
+    "input": { "path": "/student/tasks/nonexistent-task", "heading": "任务不存在" },
+    "expected": { "navLink": "学习中心" }
+  },
+  {
+    "id": "E2E-SHELL-007",
+    "module": "学生端 AppShell",
+    "language": "TypeScript",
+    "level": "E2E",
+    "tech": "异常场景",
+    "description": "答题页任务不存在时应显示统一导航与空态",
+    "input": { "path": "/student/tasks/nonexistent-task/practice", "heading": "任务不存在" },
+    "expected": { "navLink": "学习中心" }
+  }
+]

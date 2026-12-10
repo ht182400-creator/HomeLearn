@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/db';
+import { signSessionToken } from '@/lib/session-token';
+
+/** 孩子会话有效期：7 天（毫秒） */
+const CHILD_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** 孩子会话有效期：7 天（秒，用于 Cookie） */
+const CHILD_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,15 +50,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 创建会话 token（简化版，实际应使用 JWT）
-    const sessionToken = Buffer.from(
-      JSON.stringify({
-        childId: child.id,
-        userId: child.userId,
-        type: 'child',
-        exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7天有效期
-      })
-    ).toString('base64');
+    // 创建带 HMAC 签名的会话令牌，防止伪造 childId
+    const sessionToken = signSessionToken({
+      childId: child.id,
+      userId: child.userId,
+      type: 'child',
+      exp: Date.now() + CHILD_SESSION_MAX_AGE_MS,
+    });
 
     const response = NextResponse.json({
       success: true,
@@ -75,7 +79,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7天
+      maxAge: CHILD_SESSION_MAX_AGE_SECONDS,
       path: '/',
     });
 

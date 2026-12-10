@@ -1,0 +1,106 @@
+[
+  {
+    "id": "ANALF-001",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "AI 模板变量应转成 KaTeX 行内公式，预览则显示可读文本",
+    "input": {
+      "text": "记快车、慢车的速度为{{v}_{快}}米/秒、{{v}_{慢}}米/秒。"
+    },
+    "expected": {
+      "repairContains": ["$v_{\\text{快}}$", "$v_{\\text{慢}}$"],
+      "repairNotContains": ["{{v}"],
+      "previewContains": ["v快", "v慢"],
+      "previewNotContains": ["{{v}", "\\text"]
+    }
+  },
+  {
+    "id": "ANALF-002",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "未包裹的 cases 环境应补成独立公式并渲染为 KaTeX HTML",
+    "input": {
+      "text": "则\\begin{cases}\\frac{50}{3}=5 \\frac{80}{3}=x\\end{cases}"
+    },
+    "expected": {
+      "repairContains": ["$$\\begin{cases}"],
+      "renderContains": ["katex-display"],
+      "renderNotContains": ["<p>则\\begin{cases}"]
+    }
+  },
+  {
+    "id": "ANALF-003",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "相向而行题的倍数关系与相对速度系数错误应被纠正",
+    "input": {
+      "text": "快车速度是慢车的2倍，且{{v}_{快}}={{v}_{慢}}，相对速度为3{{v}_{慢}}。即\\begin{cases}80=x×3{{v}_{慢}}(1)50=5×{{v}_{慢}}(2)\\end{cases}"
+    },
+    "expected": {
+      "repairContains": ["=2$v_{\\text{慢}}$", "×3$v_{\\text{慢}}$"],
+      "previewContains": ["v快=2v慢", "50=5×3v慢"]
+    }
+  },
+  {
+    "id": "ANALF-004",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "等价类",
+    "description": "非相向而行题不应被错误改写成 2 倍速度",
+    "input": {
+      "text": "甲的速度是{{v}_{甲}}，乙的速度是{{v}_{乙}}，且{{v}_{甲}}={{v}_{乙}}。"
+    },
+    "expected": {
+      "repairContains": ["$v_{\\text{甲}}$=$v_{\\text{乙}}$"],
+      "repairNotContains": ["2v_{\\text{乙}}"]
+    }
+  },
+  {
+    "id": "ANALF-005",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "AI 生成解析入库前应修复模板变量与错误推导",
+    "input": {
+      "ai": {
+        "steps": [
+          {
+            "title": "设速度",
+            "content": "快车速度是慢车的2倍，且{{v}_{快}}={{v}_{慢}}。"
+          },
+          {
+            "title": "列方程",
+            "content": "则50=5×{{v}_{慢}}，80=x×3{{v}_{慢}}。"
+          }
+        ],
+        "finalAnswer": "8",
+        "confidence": 0.9,
+        "needsReview": false
+      }
+    },
+    "expected": {
+      "generatedContains": ["=2$v_{\\text{慢}}$", "×3$v_{\\text{慢}}$"],
+      "generatedNotContains": ["{{v}_{快}}={{v}_{慢}}"]
+    }
+  },
+  {
+    "id": "ANALF-006",
+    "module": "解析公式修复",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "生成提示词应明确要求合法公式与自洽推导",
+    "input": {},
+    "expected": {
+      "promptContains": ["$...$", "$$...$$", "推导必须自洽"]
+    }
+  }
+]

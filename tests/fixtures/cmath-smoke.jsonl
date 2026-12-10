@@ -1,0 +1,3 @@
+{"grade":1,"question":"妈咪买了3盒茶叶,一盒茶叶有6小包,一共买了多少小包茶叶?","golden":"18","reasoning_step":1,"num_digits":2}
+{"grade":1,"question":"米米摘了32个桃,淘淘比米米多8个,奇奇比淘淘多5个,奇奇摘了多少个桃?","golden":"45","reasoning_step":2,"num_digits":2}
+{"grade":2,"question":"学校原有25瓶胶水,又买回9瓶,现在有多少瓶?","golden":"34","reasoning_step":1,"num_digits":2}

@@ -5,9 +5,12 @@ node_modules/
 
 # Testing
 coverage/
+playwright-report/
+test-results/
 
 # Next.js
 .next/
+.next-*/
 out/
 build/
 
@@ -46,6 +49,12 @@ prisma/*.db-journal
 .vscode/
 *.swp
 *.swo
+
+# 项目私有数据、历史记录与 Python 缓存
+.codebuddy/
+Doc/history*.md
+__pycache__/
+*.pyc
 
 # Uploads
 /uploads/

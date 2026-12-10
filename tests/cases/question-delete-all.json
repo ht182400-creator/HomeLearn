@@ -1,0 +1,123 @@
+[
+  {
+    "id": "DELALL-001",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "家长删除全部时应只删除本人题目",
+    "input": {
+      "authenticated": true,
+      "role": "PARENT",
+      "body": { "scope": "mine", "confirmed": true },
+      "count": 5
+    },
+    "expected": {
+      "status": 200,
+      "affected": 5,
+      "scope": "mine",
+      "whereUserId": "user-1",
+      "countCalled": true,
+      "deleteCalled": true
+    }
+  },
+  {
+    "id": "DELALL-002",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "权限",
+    "description": "家长请求删除全库应返回 403 且不执行删除",
+    "input": {
+      "authenticated": true,
+      "role": "PARENT",
+      "body": { "scope": "all", "confirmed": true },
+      "count": 5
+    },
+    "expected": {
+      "status": 403,
+      "deleteCalled": false,
+      "countCalled": false
+    }
+  },
+  {
+    "id": "DELALL-003",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "权限",
+    "description": "管理员可删除全库题目且不加用户过滤",
+    "input": {
+      "authenticated": true,
+      "role": "ADMIN",
+      "body": { "scope": "all", "confirmed": true },
+      "count": 8
+    },
+    "expected": {
+      "status": 200,
+      "affected": 8,
+      "scope": "all",
+      "whereAll": true,
+      "countCalled": true,
+      "deleteCalled": true
+    }
+  },
+  {
+    "id": "DELALL-004",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "边界值",
+    "description": "未显式确认时不应删除",
+    "input": {
+      "authenticated": true,
+      "role": "PARENT",
+      "body": { "scope": "mine" },
+      "count": 5
+    },
+    "expected": {
+      "status": 400,
+      "deleteCalled": false,
+      "countCalled": false
+    }
+  },
+  {
+    "id": "DELALL-005",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "权限",
+    "description": "未登录删除全部应返回 401",
+    "input": {
+      "authenticated": false,
+      "role": "PARENT",
+      "body": { "scope": "mine", "confirmed": true },
+      "count": 5
+    },
+    "expected": {
+      "status": 401,
+      "deleteCalled": false,
+      "countCalled": false
+    }
+  },
+  {
+    "id": "DELALL-006",
+    "module": "删除全部题目 API",
+    "language": "TypeScript",
+    "level": "边界值",
+    "tech": "边界值",
+    "description": "当前视角没有题目时返回 affected=0 且不调用 deleteMany",
+    "input": {
+      "authenticated": true,
+      "role": "PARENT",
+      "body": { "scope": "mine", "confirmed": true },
+      "count": 0
+    },
+    "expected": {
+      "status": 200,
+      "affected": 0,
+      "deleteCalled": false,
+      "countCalled": true
+    }
+  }
+]

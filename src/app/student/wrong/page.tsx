@@ -7,7 +7,6 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-  ArrowLeft, 
   Search,
   Brain,
   Eye,
@@ -24,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
+import { AppShell } from '@/components/layout/app-shell';
 
 interface Question {
   id: string;
@@ -130,40 +130,13 @@ export default function WrongQuestionsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-red-50 via-white to-orange-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/student">
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-              </Link>
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-400 to-orange-500 flex items-center justify-center">
-                  <Brain className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-gray-900">易错题库</h1>
-                  <p className="text-sm text-muted-foreground">需要加强练习的题目</p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link href="/student/mastered">
-                <Button variant="outline" size="sm">
-                  <Trophy className="h-4 w-4 mr-2" />
-                  已掌握题库
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+    <AppShell variant="child" title="易错题库">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">易错题库</h1>
+        <p className="mt-1 text-sm text-slate-500">需要加强练习的题目</p>
+      </div>
 
-      <main className="container mx-auto px-4 py-8">
+      <div className="py-2">
         {/* Stats Cards */}
         <div className="grid grid-cols-3 gap-4 mb-6">
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-md">
@@ -305,7 +278,7 @@ export default function WrongQuestionsPage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
       {/* 题目详情弹窗 */}
       {viewingQuestion && (
@@ -434,6 +407,6 @@ export default function WrongQuestionsPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }

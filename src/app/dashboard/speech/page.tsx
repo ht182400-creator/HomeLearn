@@ -211,7 +211,8 @@ export default function SpeechPage() {
       setReferenceText(random.text)
     } else {
       const random = freeSpeakTopics[Math.floor(Math.random() * freeSpeakTopics.length)]
-      setReferenceText(random.text)
+      // freeSpeakTopics 是纯字符串数组，无需取 .text
+      setReferenceText(random)
     }
   }
 
@@ -435,7 +436,7 @@ export default function SpeechPage() {
                   <div className="rounded-full bg-muted p-4 mb-4">
                     <Mic className="h-8 w-8 text-muted-foreground" />
                   </div>
-                  <p className="text-muted-foreground">完成录音后点击"开始评测"查看结果</p>
+                  <p className="text-muted-foreground">完成录音后点击“开始评测”查看结果</p>
                 </div>
               )}
 
@@ -529,7 +530,7 @@ export default function SpeechPage() {
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
-              <span>点击"听发音"可以先听标准发音，再进行跟读练习</span>
+              <span>点击“听发音”可以先听标准发音，再进行跟读练习</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />

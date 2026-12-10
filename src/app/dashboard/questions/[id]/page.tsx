@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { QUESTION_TYPE_LABELS, getDifficultyLabel, getDifficultyColor } from "@/lib/utils";
+import { renderAnalysisHtml } from "@/lib/solution/math-render";
 
 interface PageProps {
   params: { id: string };
@@ -46,7 +47,7 @@ export default async function QuestionDetailPage({ params }: PageProps) {
       return (
         <div
           className="prose prose-slate max-w-none"
-          dangerouslySetInnerHTML={{ __html: content }}
+          dangerouslySetInnerHTML={{ __html: renderAnalysisHtml(content) }}
         />
       );
     }
@@ -118,8 +119,8 @@ export default async function QuestionDetailPage({ params }: PageProps) {
               <span
                 className="text-sm px-3 py-1 rounded-full font-medium"
                 style={{
-                  backgroundColor: question.subject.color + "20",
-                  color: question.subject.color,
+                  backgroundColor: (question.subject.color ?? '#6366F1') + "20",
+                  color: question.subject.color ?? '#6366F1',
                 }}
               >
                 {question.subject.name}
@@ -132,10 +133,10 @@ export default async function QuestionDetailPage({ params }: PageProps) {
               >
                 {getDifficultyLabel(question.difficulty)}
               </span>
-              {question.tags && (
+              {question.metadata && typeof question.metadata === 'object' && 'tags' in question.metadata && (
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Tag className="h-3 w-3" />
-                  {question.tags}
+                  {String((question.metadata as { tags: unknown }).tags)}
                 </div>
               )}
             </div>

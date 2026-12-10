@@ -1,0 +1,52 @@
+[
+  {
+    "id": "LOG-001",
+    "module": "RAG结构化日志",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "固定时间下应输出毫秒级结构化日志",
+    "input": {
+      "level": "INFO",
+      "event": "rag.test",
+      "fields": { "requestId": "r1", "hits": 3 },
+      "now": { "year": 2026, "month": 12, "day": 9, "hour": 11, "minute": 30, "second": 45, "millisecond": 123 }
+    },
+    "expected": { "line": "[2026-12-09 11:30:45.123] INFO rag.test requestId=r1 hits=3" }
+  },
+  {
+    "id": "LOG-002",
+    "module": "RAG结构化日志",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "字段值应压缩换行并截断，避免日志注入",
+    "input": {
+      "level": "WARN",
+      "event": "rag.test",
+      "fields": { "reason": "line1\nline2", "long": { "repeatString": { "char": "x", "count": 300 } } },
+      "now": { "year": 2026, "month": 12, "day": 9, "hour": 11, "minute": 30, "second": 45, "millisecond": 123 }
+    },
+    "expected": { "noNewline": true, "maxLineLength": 270 }
+  },
+  {
+    "id": "LOG-003",
+    "module": "RAG结构化日志",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "WARN 级别应写入 warn sink",
+    "input": { "level": "WARN", "event": "rag.test.warn" },
+    "expected": { "sink": "warn", "event": "rag.test.warn" }
+  },
+  {
+    "id": "LOG-004",
+    "module": "RAG结构化日志",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "检索服务应记录事件但不记录题干正文",
+    "input": { "query": "敏感题干内容", "requestId": "req-1", "source": "unit-test" },
+    "expected": { "events": ["rag.search.start", "rag.search.complete"], "forbidden": "敏感题干内容" }
+  }
+]

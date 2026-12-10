@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
+import { AppShell } from '@/components/layout/app-shell';
 
 /**
  * 题目选项
@@ -212,22 +213,26 @@ export default function TaskPracticePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <AppShell variant="child" title="练习作答">
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </AppShell>
     );
   }
 
   if (!task) {
     return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <Card className="p-8 text-center">
-          <h2 className="text-lg font-medium mb-4">任务不存在</h2>
-          <Link href="/student/tasks">
-            <Button>返回任务列表</Button>
-          </Link>
-        </Card>
-      </div>
+      <AppShell variant="child" title="练习作答">
+        <div className="flex items-center justify-center py-20">
+          <Card className="p-8 text-center">
+            <h1 className="text-lg font-medium mb-4">任务不存在</h1>
+            <Link href="/student/tasks">
+              <Button>返回任务列表</Button>
+            </Link>
+          </Card>
+        </div>
+      </AppShell>
     );
   }
 
@@ -235,42 +240,30 @@ export default function TaskPracticePage() {
   const progress = (completedQuestions.size / task.questionCount) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/student/tasks">
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="font-semibold">{task.title}</h1>
-                <p className="text-sm text-muted-foreground">
-                  第 {currentIndex + 1} / {task.questionCount} 题
-                </p>
-              </div>
-            </div>
-
-            {/* 进度条 */}
-            <div className="flex items-center gap-3">
-              <div className="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary transition-all"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {completedQuestions.size}/{task.questionCount}
-              </span>
-            </div>
-          </div>
+    <AppShell variant="child" title="练习作答">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{task.title}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            第 {currentIndex + 1} / {task.questionCount} 题
+          </p>
         </div>
-      </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+        {/* 进度条 */}
+        <div className="flex items-center gap-3">
+          <div className="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <span className="text-sm text-slate-500">
+            {completedQuestions.size}/{task.questionCount}
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-3xl py-2">
         {/* 题目导航 */}
         <Card className="mb-6">
           <CardContent className="pt-4">
@@ -769,7 +762,7 @@ export default function TaskPracticePage() {
 
                                         {/* 继续作答提示 */}
                                         <p className="text-xs text-center text-muted-foreground mt-3">
-                                          点击"隐藏答案"可继续修改答案
+                                          点击“隐藏答案”可继续修改答案
                                         </p>
                                       </>
                                     )}
@@ -787,7 +780,7 @@ export default function TaskPracticePage() {
             </CardContent>
           </Card>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

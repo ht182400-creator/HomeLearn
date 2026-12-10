@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/db";
 import { BatchSubmitAnswerSchema } from "@/lib/validators/practice";
 import { authOptions } from "@/lib/auth";
-import { generateSimilarForQuestion } from "@/app/api/ai/similar/auto/route";
+import { generateSimilarForQuestion } from "@/lib/services/similar-question-generator";
 
 // POST /api/practice/submit - 批量提交答案
 export async function POST(request: NextRequest) {

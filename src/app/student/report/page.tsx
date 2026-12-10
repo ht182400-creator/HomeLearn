@@ -5,7 +5,6 @@
  * @description 学生查看自己的学习数据和成长记录
  */
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -15,8 +14,6 @@ import {
   Trophy,
   BookOpen,
   Brain,
-  ArrowLeft,
-  Home,
   Calendar,
   ChevronRight,
   Star,
@@ -24,6 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/toast';
+import { AppShell } from '@/components/layout/app-shell';
 
 interface StudyStats {
   totalPractice: number;
@@ -50,7 +48,6 @@ interface WeeklyData {
 }
 
 export default function StudentReportPage() {
-  const router = useRouter();
   const { showToast } = useToast();
   const [stats, setStats] = useState<StudyStats | null>(null);
   const [subjectStats, setSubjectStats] = useState<SubjectStat[]>([]);
@@ -91,36 +88,20 @@ export default function StudentReportPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <BarChart3 className="h-12 w-12 text-primary animate-pulse mx-auto mb-4" />
-          <p className="text-gray-500">加载中...</p>
+      <AppShell variant="child" title="我的报告">
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <BarChart3 className="h-12 w-12 text-primary animate-pulse mx-auto mb-4" />
+            <p className="text-gray-500">加载中...</p>
+          </div>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* 顶部导航 */}
-      <div className="bg-white border-b">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="sm" onClick={() => router.back()}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              返回
-            </Button>
-            <Link href="/student">
-              <Button variant="outline" size="sm">
-                <Home className="h-4 w-4 mr-2" />
-                返回主页
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <AppShell variant="child" title="我的报告">
+      <div className="mx-auto max-w-6xl py-2">
         {/* 页面标题 */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold flex items-center gap-3">
@@ -319,6 +300,6 @@ export default function StudentReportPage() {
           </div>
         )}
       </div>
-    </div>
+    </AppShell>
   );
 }

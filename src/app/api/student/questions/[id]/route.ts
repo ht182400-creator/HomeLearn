@@ -4,6 +4,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getChildSession } from "@/lib/child-session";
+import { getAnalysisStatus } from "@/lib/solution/analysis-status";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -55,8 +56,14 @@ export async function GET(
         content: wrongQuestion.question.content,
         answer: wrongQuestion.question.answer,
         analysis: wrongQuestion.question.analysis,
-        options: wrongQuestion.question.options,
+        // Question 未定义独立的 options 列，选项存放在 content 的 Json 中
+        options: (wrongQuestion.question.content as { options?: unknown } | null)?.options ?? null,
         subject: wrongQuestion.question.subject,
+        analysisStatus: getAnalysisStatus({
+          analysis: wrongQuestion.question.analysis,
+          metadata: wrongQuestion.question.metadata,
+          authStatus: wrongQuestion.question.authStatus,
+        }),
       },
     });
   } catch (error) {

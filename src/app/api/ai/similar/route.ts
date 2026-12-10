@@ -99,6 +99,8 @@ export async function POST(request: NextRequest) {
         triggerType,
         status: "GENERATING",
         modelUsed,
+        // Json 必填字段：生成前先占位，生成成功后在下方 update 覆盖
+        content: {},
       },
     });
 

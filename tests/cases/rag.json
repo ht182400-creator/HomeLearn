@@ -1,0 +1,512 @@
+[
+  {
+    "id": "RAG-CFG-001",
+    "module": "RAG配置",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "空环境应使用默认配置",
+    "input": { "env": {} },
+    "expected": { "enabled": true, "embeddingModel": "nomic-embed-text", "baseURL": "http://127.0.0.1:11434", "timeoutMs": 10000, "topK": 5 }
+  },
+  {
+    "id": "RAG-CFG-002",
+    "module": "RAG配置",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "关闭开关并传入非法数值应回退默认值",
+    "input": { "env": { "RAG_ENABLED": "false", "RAG_BASE_URL": "http://127.0.0.1:11434/v1/", "RAG_TIMEOUT_MS": "abc", "RAG_TOP_K": "0" } },
+    "expected": { "enabled": false, "baseURL": "http://127.0.0.1:11434", "timeoutMs": 10000, "topK": 5 }
+  },
+  {
+    "id": "RAG-CFG-003",
+    "module": "RAG配置",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "合法自定义配置应全部生效",
+    "input": { "env": { "RAG_ENABLED": "ON", "RAG_EMBEDDING_MODEL": "custom-embed", "RAG_BASE_URL": "http://ollama:11434/", "RAG_TIMEOUT_MS": "2500", "RAG_TOP_K": "8" } },
+    "expected": { "enabled": true, "embeddingModel": "custom-embed", "baseURL": "http://ollama:11434", "timeoutMs": 2500, "topK": 8 }
+  },
+  {
+    "id": "RAG-EMB-001",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "合法响应应返回向量数组",
+    "input": { "inputs": ["甲", "乙"], "response": { "ok": true, "status": 200, "embeddings": [[0.1, 0.2], [0.3, 0.4]] } },
+    "expected": { "vectors": [[0.1, 0.2], [0.3, 0.4]], "fetchCalled": true }
+  },
+  {
+    "id": "RAG-EMB-002",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空输入不应发起网络请求",
+    "input": { "inputs": [] },
+    "expected": { "vectors": [], "fetchCalled": false }
+  },
+  {
+    "id": "RAG-EMB-003",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "HTTP 错误应降级返回 null",
+    "input": { "inputs": ["甲"], "response": { "ok": false, "status": 503 } },
+    "expected": { "vectors": null, "fetchCalled": true }
+  },
+  {
+    "id": "RAG-EMB-004",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "embeddings 字段非数组应降级返回 null",
+    "input": { "inputs": ["甲"], "response": { "ok": true, "status": 200, "embeddings": "bad" } },
+    "expected": { "vectors": null, "fetchCalled": true }
+  },
+  {
+    "id": "RAG-EMB-005",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "向量数量与输入不一致应降级返回 null",
+    "input": { "inputs": ["甲", "乙"], "response": { "ok": true, "status": 200, "embeddings": [[0.1, 0.2]] } },
+    "expected": { "vectors": null, "fetchCalled": true }
+  },
+  {
+    "id": "RAG-EMB-006",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "存在空向量应降级返回 null",
+    "input": { "inputs": ["甲", "乙"], "response": { "ok": true, "status": 200, "embeddings": [[], [0.3, 0.4]] } },
+    "expected": { "vectors": null, "fetchCalled": true }
+  },
+  {
+    "id": "RAG-EMB-007",
+    "module": "Ollama Embedding",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "网络异常应降级返回 null",
+    "input": { "inputs": ["甲"], "networkError": true },
+    "expected": { "vectors": null, "fetchCalled": true }
+  },
+  {
+    "id": "RAG-RET-001",
+    "module": "RAG文本归一",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "HTML 标签与实体应转为纯文本",
+    "input": { "text": "<p>1+1<br/>2 &amp; 3</p>" },
+    "expected": { "text": "1+1 2 & 3" }
+  },
+  {
+    "id": "RAG-RET-002",
+    "module": "RAG分词",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "中英文混合分词应保留中文单字与二元组并去掉停用词",
+    "input": { "text": "函数 function the 函数" },
+    "expected": { "includes": ["函数", "函", "数", "function"], "excludes": ["the"] }
+  },
+  {
+    "id": "RAG-RET-003",
+    "module": "余弦相似度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "相同单位向量相似度应为 1",
+    "input": { "left": [1, 0], "right": [1, 0] },
+    "expected": { "score": 1 }
+  },
+  {
+    "id": "RAG-RET-004",
+    "module": "余弦相似度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "零向量相似度应为 0",
+    "input": { "left": [0, 0], "right": [1, 0] },
+    "expected": { "score": 0 }
+  },
+  {
+    "id": "RAG-RET-005",
+    "module": "余弦相似度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "维度不一致相似度应为 0",
+    "input": { "left": [1, 0], "right": [1, 0, 0] },
+    "expected": { "score": 0 }
+  },
+  {
+    "id": "RAG-RET-006",
+    "module": "余弦相似度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "非有限数相似度应为 0",
+    "input": { "left": [null, 0], "right": [1, 0] },
+    "expected": { "score": 0 }
+  },
+  {
+    "id": "RAG-RET-007",
+    "module": "关键词评分",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "交并比评分应随匹配数增加",
+    "input": { "queryTokens": ["函数", "加减"], "docTokens": ["函数", "加减", "应用"] },
+    "expected": { "score": 0.816497 }
+  },
+  {
+    "id": "RAG-RET-008",
+    "module": "关键词评分",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空词表评分应为 0",
+    "input": { "queryTokens": [], "docTokens": ["函数"] },
+    "expected": { "score": 0 }
+  },
+  {
+    "id": "RAG-RET-009",
+    "module": "混合召回",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "有查询向量时语义高分题应排在首位",
+    "input": {
+      "query": { "query": "分数加减法", "topK": 2 },
+      "documents": [
+        { "questionId": "q1", "content": "分数加减法", "answer": "1/2", "embedding": [1, 0], "editionNames": ["人教版"] },
+        { "questionId": "q2", "content": "几何证明", "answer": "略", "embedding": [0, 1] }
+      ],
+      "queryEmbedding": [1, 0]
+    },
+    "expected": { "topId": "q1", "minHits": 1 }
+  },
+  {
+    "id": "RAG-RET-010",
+    "module": "混合召回",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "降级测试",
+    "description": "无查询向量时应仅用关键词召回",
+    "input": {
+      "query": { "query": "几何证明", "topK": 2 },
+      "documents": [
+        { "questionId": "q1", "content": "分数加减法", "answer": "1/2" },
+        { "questionId": "q2", "content": "几何证明定理", "answer": "略" }
+      ]
+    },
+    "expected": { "topId": "q2", "minHits": 1 }
+  },
+  {
+    "id": "RAG-RET-011",
+    "module": "混合召回",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "低于阈值的命中应被过滤",
+    "input": {
+      "query": { "query": "几何证明", "topK": 2, "minScore": 0.9 },
+      "documents": [{ "questionId": "q2", "content": "几何证明定理", "answer": "略" }]
+    },
+    "expected": { "hitsLength": 0 }
+  },
+  {
+    "id": "RAG-RET-012",
+    "module": "上下文构造",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超过字符上限的后续命中应被截断",
+    "input": {
+      "hits": [
+        { "questionId": "q1", "score": 0.5, "semanticScore": 0.5, "keywordScore": 0.5, "text": "短文本", "editionNames": [], "keyPointNames": [] },
+        { "questionId": "q2", "score": 0.4, "semanticScore": 0.4, "keywordScore": 0.4, "text": "长文本长文本长文本长文本长文本长文本长文本长文本长文本长文本", "editionNames": [], "keyPointNames": [] }
+      ],
+      "maxChars": 90
+    },
+    "expected": { "includes": ["短文本"], "excludes": ["长文本"] }
+  },
+  {
+    "id": "RAG-RET-013",
+    "module": "上下文构造",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空命中应返回空上下文",
+    "input": { "hits": [] },
+    "expected": { "context": "" }
+  },
+  {
+    "id": "RAG-RET-014",
+    "module": "可索引文本构造",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "考点关键词应写入候选文档文本",
+    "input": { "document": { "questionId": "q1", "content": "折扣题", "answer": "8折", "keyPointNames": ["百分数"], "keywordHints": ["打折", "折扣率"] } },
+    "expected": { "includes": ["考点：百分数", "关键词：打折", "关键词：折扣率"] }
+  },
+  {
+    "id": "RAG-RET-015",
+    "module": "混合召回",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "考点关键词应支持同义问法召回",
+    "input": {
+      "query": { "query": "打折", "topK": 2 },
+      "documents": [
+        { "questionId": "q1", "content": "折扣优惠", "answer": "8折", "keyPointNames": ["折扣"], "keywordHints": ["打折"] },
+        { "questionId": "q2", "content": "打草惊蛇", "answer": "略" }
+      ]
+    },
+    "expected": { "topId": "q1", "minHits": 1 }
+  },
+  {
+    "id": "RAG-SVC-001",
+    "module": "RAG服务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "关闭开关时不得访问仓储和模型",
+    "input": { "config": { "enabled": false }, "enabled": false, "candidates": [] },
+    "expected": { "hitsLength": 0, "context": "", "findCandidatesCalled": false, "providerCalled": false }
+  },
+  {
+    "id": "RAG-SVC-002",
+    "module": "RAG服务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "降级测试",
+    "description": "Embedding 不可用时仍应返回关键词命中",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "query": { "query": "分数加减法" },
+      "candidates": [{ "questionId": "q1", "content": "分数加减法", "answer": "1/2" }],
+      "vectors": null
+    },
+    "expected": { "usedEmbedding": false, "hitsLength": 1, "providerCalled": true }
+  },
+  {
+    "id": "RAG-SVC-003",
+    "module": "RAG服务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "Embedding 可用时应标记语义召回",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "query": { "query": "分数加减法" },
+      "candidates": [{ "questionId": "q1", "content": "分数加减法", "answer": "1/2", "embedding": [1, 0] }],
+      "vectors": [[1, 0]]
+    },
+    "expected": { "usedEmbedding": true, "semanticScore": 1 }
+  },
+  {
+    "id": "RAG-SVC-004",
+    "module": "RAG服务",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "仓储异常应降级为空上下文",
+    "input": { "config": { "enabled": true }, "enabled": true, "query": { "query": "分数" }, "repositoryThrows": true },
+    "expected": { "hitsLength": 0, "context": "" }
+  },
+  {
+    "id": "RAG-SVC-005",
+    "module": "向量索引",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "内容与模型均未变化应跳过索引",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "indexable": [{ "questionId": "q1", "contentHash": "h1", "storedContentHash": "h1", "text": "分数加减法", "embedding": [1, 0] }]
+    },
+    "expected": { "scanned": 1, "indexed": 0, "skipped": 1, "failed": 0 }
+  },
+  {
+    "id": "RAG-SVC-006",
+    "module": "向量索引",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "状态转换",
+    "description": "内容哈希变化应重建向量",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "indexable": [{ "questionId": "q1", "contentHash": "new", "storedContentHash": "old", "text": "分数加减法", "embedding": [1, 0] }],
+      "vectors": [[0.2, 0.4]]
+    },
+    "expected": { "scanned": 1, "indexed": 1, "skipped": 0, "failed": 0 }
+  },
+  {
+    "id": "RAG-SVC-007",
+    "module": "向量索引",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "模型不可用时失败计数应累加",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "indexable": [{ "questionId": "q1", "contentHash": "h1", "storedContentHash": null, "text": "分数加减法", "embedding": null }],
+      "vectors": null
+    },
+    "expected": { "scanned": 1, "indexed": 0, "skipped": 0, "failed": 1 }
+  },
+  {
+    "id": "RAG-SVC-008",
+    "module": "向量索引",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "向量写入失败应计入失败数",
+    "input": {
+      "config": { "enabled": true },
+      "enabled": true,
+      "indexable": [{ "questionId": "q1", "contentHash": "h1", "storedContentHash": null, "text": "分数加减法", "embedding": null }],
+      "vectors": [[0.2, 0.4]],
+      "upsertThrows": true
+    },
+    "expected": { "scanned": 1, "indexed": 0, "skipped": 0, "failed": 1 }
+  },
+  {
+    "id": "RAG-SVC-009",
+    "module": "向量索引",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "没有候选题目时索引结果应全为零",
+    "input": { "config": { "enabled": true }, "enabled": true, "indexable": [] },
+    "expected": { "scanned": 0, "indexed": 0, "skipped": 0, "failed": 0 }
+  },
+  {
+    "id": "RAG-VAL-001",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空查询应被拒绝",
+    "input": { "schema": "RagSearchSchema", "value": { "query": "" } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "RAG-VAL-002",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超长查询应被拒绝",
+    "input": { "schema": "RagSearchSchema", "value": { "query": { "repeatString": { "char": "x", "count": 1001 } } } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "RAG-VAL-003",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "字符串数字应被强制转换",
+    "input": { "schema": "RagSearchSchema", "value": { "query": "分数", "topK": "8", "minScore": "0.3" } },
+    "expected": { "valid": true, "topK": 8, "minScore": 0.3 }
+  },
+  {
+    "id": "RAG-VAL-004",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "索引上限超过 500 应被拒绝",
+    "input": { "schema": "RagIndexSchema", "value": { "limit": 501 } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "RAG-VAL-005",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空索引请求应使用默认 50",
+    "input": { "schema": "RagIndexSchema", "value": {} },
+    "expected": { "valid": true, "limit": 50 }
+  },
+  {
+    "id": "RAG-VAL-006",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "非法年级应被拒绝",
+    "input": { "schema": "CreateTextbookEditionSchema", "value": { "name": "人教版", "code": "RJ", "subjectId": "s1", "grade": "GRADE_X" } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "RAG-VAL-007",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "考点默认值应生效",
+    "input": { "schema": "CreateSchoolKeyPointSchema", "value": { "name": "分数加减法", "code": "FRACTION", "subjectId": "s1" } },
+    "expected": { "valid": true, "level": 1, "keywords": [] }
+  },
+  {
+    "id": "RAG-VAL-008",
+    "module": "RAG校验器",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "绑定教材超过 20 个应被拒绝",
+    "input": { "schema": "BindCatalogSchema", "value": { "questionId": "q1", "editionIds": { "repeatArray": { "value": "e1", "count": 21 } }, "keyPointIds": [] } },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "RAG-PROBE-001",
+    "module": "Ollama可用性探测",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "服务返回成功应判定可用",
+    "input": { "ok": true },
+    "expected": { "available": true }
+  },
+  {
+    "id": "RAG-PROBE-002",
+    "module": "Ollama可用性探测",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "服务返回错误应判定不可用",
+    "input": { "ok": false },
+    "expected": { "available": false }
+  },
+  {
+    "id": "RAG-PROBE-003",
+    "module": "Ollama可用性探测",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "异常场景",
+    "description": "网络异常应判定不可用",
+    "input": { "networkError": true },
+    "expected": { "available": false }
+  }
+]

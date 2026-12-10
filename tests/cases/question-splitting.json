@@ -1,0 +1,49 @@
+[
+  {
+    "id": "SPLIT-001",
+    "module": "PDF 题目分割",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "OCR 多行题号应拆成多道题，章节标题不单独成题",
+    "input": {
+      "text": "一、精挑细选。\n1.老师讲台桌高度是（）。\nA.8分米\nB.80分米\n2.下面是小区示意图，街心花园的东南面是（）。\nA.社区服务站\nB.1号楼\n3.下面四个信封中分别装有硬纸板。\nA.甲\nB.乙"
+    },
+    "expected": {
+      "minQuestions": 3,
+      "contains": "2.下面是小区示意图",
+      "firstNotContain": "3.下面四个信封"
+    }
+  },
+  {
+    "id": "SPLIT-002",
+    "module": "PDF 题目分割",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "题号被压到同一行时仍应拆题",
+    "input": {
+      "text": "1.甲数比乙数多 5。 2.乙数是多少。 3.丙数比甲数少 3。 4.求三个数的和。"
+    },
+    "expected": {
+      "minQuestions": 4,
+      "contains": "3.丙数比甲数少 3",
+      "firstNotContain": "4.求三个数的和"
+    }
+  },
+  {
+    "id": "SPLIT-003",
+    "module": "PDF 文本清洗",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "cleanText 保留换行并压缩行内空白",
+    "input": {
+      "text": "第一行  \r\n第二\t行\n\n\n第三行"
+    },
+    "expected": {
+      "contains": "第一行\n第二行",
+      "notContain": "  "
+    }
+  }
+]

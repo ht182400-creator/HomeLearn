@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getChildSession } from '@/lib/child-session';
 import prisma from '@/lib/db';
+import { getAnalysisStatus } from '@/lib/solution/analysis-status';
 
 /**
  * 获取学生的题库（已掌握/易错）
@@ -66,8 +67,17 @@ export async function GET(request: NextRequest) {
         })
       : [];
 
+    const payload = questions.map((item) => ({
+      ...item,
+      analysisStatus: getAnalysisStatus({
+        analysis: item.question.analysis,
+        metadata: item.question.metadata,
+        authStatus: item.question.authStatus,
+      }),
+    }));
+
     return NextResponse.json({
-      questions,
+      questions: payload,
       subjects,
       stats: {
         total: questions.length,

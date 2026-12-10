@@ -50,6 +50,23 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        // 语义状态色：与 globals.css 中的 CSS 变量一一对应
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--background))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--background))',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          foreground: 'hsl(var(--background))',
+        },
+      },
+      backgroundImage: {
+        // 品牌渐变：替代页面内散落的 inline linear-gradient
+        'brand-gradient': 'linear-gradient(135deg, hsl(var(--gradient-start)), hsl(var(--gradient-end)))',
       },
       borderRadius: {
         lg: 'var(--radius)',

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "DOMAIN-001",
+    "module": "艾宾浩斯复习",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "首次复习间隔为 1 天",
+    "input": { "reviewCount": 0 },
+    "expected": { "intervalDays": 1 }
+  },
+  {
+    "id": "DOMAIN-002",
+    "module": "艾宾浩斯复习",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "超出预设数组时回落为 30 天",
+    "input": { "reviewCount": 99 },
+    "expected": { "intervalDays": 30 }
+  },
+  {
+    "id": "DOMAIN-003",
+    "module": "艾宾浩斯复习",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "记忆等级按复习次数分档",
+    "input": { "counts": [0, 1, 3, 5] },
+    "expected": { "levels": ["新学", "学习中", "熟悉", "精通"] }
+  },
+  {
+    "id": "DOMAIN-004",
+    "module": "目标进度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "进度计算应限制在 0-100 且 target<=0 返回 0",
+    "input": { "cases": [[5, 10], [15, 10], [-5, 10], [5, 0]] },
+    "expected": { "results": [50, 100, 0, 0] }
+  },
+  {
+    "id": "DOMAIN-005",
+    "module": "目标进度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "连续达成天数遇到未达成即中断",
+    "input": { "records": [3, 2, 1, 0] },
+    "expected": { "streak": 3 }
+  },
+  {
+    "id": "DOMAIN-006",
+    "module": "报告周期",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "日报周期为当天 00:00 至 23:59:59",
+    "input": { "type": "DAILY" },
+    "expected": { "startHour": 0, "endHour": 23 }
+  },
+  {
+    "id": "DOMAIN-007",
+    "module": "语音评测",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "分数段位映射正确",
+    "input": { "scores": [95, 75, 55, 30] },
+    "expected": { "hasLabel": true }
+  },
+  {
+    "id": "DOMAIN-008",
+    "module": "公式预览",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "等价类",
+    "description": "TAL 题干 LaTeX 转换为可读文本",
+    "input": {
+      "latex": "对于整数$$n\\neqslant 3$$，用$$\\varphi \\left( n \\right)$$表示所有小于$$n$$的数"
+    },
+    "expected": {
+      "contains": ["n≠3", "φ(n)"],
+      "notContain": "\\varphi"
+    }
+  },
+  {
+    "id": "DOMAIN-009",
+    "module": "公式预览",
+    "language": "TypeScript",
+    "level": "异常场景",
+    "tech": "错误推测",
+    "description": "HTML 实体与扩展 LaTeX 命令应转换为可读文本",
+    "input": {
+      "value": "说：&#39;我比乙快&#39;，23+m，\\cdot \\cdot \\cdot，Question\\#13"
+    },
+    "expected": {
+      "contains": ["'我比乙快'", "·", "Question#13"],
+      "notContain": ["&#39;", "\\cdot", "\\#"]
+    }
+  },
+  {
+    "id": "DOMAIN-010",
+    "module": "PDF 解析进度",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "解析阶段提示应按已用时间到达关键点",
+    "input": {
+      "elapsedMs": [0, 5000, 20000, 120000, 300000]
+    },
+    "expected": {
+      "stages": ["正在读取 PDF 文件", "正在提取 PDF 文本层", "正在本地 OCR 逐页识别", "正在拆分题目与选项", "正在整理题目结构，即将完成"]
+    }
+  }
+]

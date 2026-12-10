@@ -1,0 +1,106 @@
+[
+  {
+    "id": "QM-001",
+    "description": "家长角色不能查看全库题目",
+    "input": { "role": "PARENT" },
+    "expected": { "canViewAll": false }
+  },
+  {
+    "id": "QM-002",
+    "description": "管理员角色可以查看全库题目",
+    "input": { "role": "ADMIN" },
+    "expected": { "canViewAll": true }
+  },
+  {
+    "id": "QM-003",
+    "description": "创建者可以管理本人题目",
+    "input": { "questionUserId": "user-1", "currentUserId": "user-1", "role": "PARENT" },
+    "expected": { "canManage": true }
+  },
+  {
+    "id": "QM-004",
+    "description": "家长不能管理他人题目",
+    "input": { "questionUserId": "user-2", "currentUserId": "user-1", "role": "PARENT" },
+    "expected": { "canManage": false }
+  },
+  {
+    "id": "QM-005",
+    "description": "管理员可以管理他人题目",
+    "input": { "questionUserId": "user-2", "currentUserId": "admin-1", "role": "ADMIN" },
+    "expected": { "canManage": true }
+  },
+  {
+    "id": "QM-006",
+    "description": "审核通过应递增版本并写入教师可信度",
+    "input": {
+      "question": {
+        "id": "q-1",
+        "userId": "user-1",
+        "version": 2,
+        "content": "题干",
+        "answer": "答案",
+        "analysis": "解析",
+        "metadata": { "verified_by": "none", "rejectReason": "旧原因" },
+        "authStatus": "PENDING"
+      },
+      "action": "APPROVE",
+      "currentUserId": "user-1"
+    },
+    "expected": {
+      "version": 3,
+      "authStatus": "APPROVED",
+      "status": "PUBLISHED",
+      "isPublic": true,
+      "verifiedBy": "teacher",
+      "rejectReason": null,
+      "hasRejectReasonInMetadata": false,
+      "hasAnalysisInVersion": true
+    }
+  },
+  {
+    "id": "QM-007",
+    "description": "驳回应写入原因并保留版本快照",
+    "input": {
+      "question": {
+        "id": "q-2",
+        "userId": "user-1",
+        "version": 4,
+        "content": "题干",
+        "answer": "答案",
+        "metadata": null,
+        "authStatus": "APPROVED"
+      },
+      "action": "REJECT",
+      "rejectReason": "图片缺失",
+      "currentUserId": "user-1"
+    },
+    "expected": {
+      "version": 5,
+      "authStatus": "REJECTED",
+      "status": "DRAFT",
+      "isPublic": false,
+      "verifiedBy": "none",
+      "rejectReason": "图片缺失",
+      "hasRejectReasonInMetadata": true,
+      "hasAnalysisInVersion": false
+    }
+  },
+  {
+    "id": "QM-008",
+    "description": "查询参数应接受难度、全库视角与分页",
+    "input": { "query": { "scope": "all", "difficulty": "4", "page": "2", "pageSize": "50" } },
+    "expected": { "scope": "all", "difficulty": 4, "page": 2, "pageSize": 50 }
+  },
+  {
+    "id": "QM-009",
+    "description": "批量删除超过100题应被拒绝",
+    "input": { "action": "DELETE", "count": 101 },
+    "expected": { "valid": false }
+  },
+  {
+    "id": "QM-010",
+    "description": "批量审核请求应通过校验",
+    "input": { "action": "REJECT", "ids": ["q1", "q2"], "rejectReason": "需复核" },
+    "expected": { "valid": true, "action": "REJECT", "count": 2 }
+  }
+]

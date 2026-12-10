@@ -22,7 +22,15 @@ const REFRESH_BUFFER_TIME = 600;
 
 // 刷新锁，防止并发刷新
 let _isRefreshing = false;
-let _refreshPromise: Promise<boolean> | null = null;
+/** 刷新结果类型，与 refreshAllCredentials 的返回值保持一致 */
+export interface RefreshSummary {
+  total: number;
+  refreshed: number;
+  failed: number;
+  results: RefreshResult[];
+}
+
+let _refreshPromise: Promise<RefreshSummary> | null = null;
 
 // ============ 类型定义 ============
 
@@ -306,12 +314,7 @@ export async function refreshCredentialToken(filePath: string): Promise<RefreshR
 /**
  * 刷新所有需要刷新的凭证（带锁，防止并发）
  */
-export async function refreshAllCredentials(credsDir?: string): Promise<{
-  total: number;
-  refreshed: number;
-  failed: number;
-  results: RefreshResult[];
-}> {
+export async function refreshAllCredentials(credsDir?: string): Promise<RefreshSummary> {
   // 如果正在刷新，等待刷新完成
   if (_isRefreshing && _refreshPromise) {
     console.log('[CodeBuddy Refresh] 正在刷新中，等待完成...');
