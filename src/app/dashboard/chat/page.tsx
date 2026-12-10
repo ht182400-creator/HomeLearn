@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -34,20 +34,106 @@ interface ChatSession {
   createdAt: string;
 }
 
+/**
+ * 孩子下拉选项
+ */
+interface ChildOption {
+  id: string;
+  nickname: string;
+}
+
+/**
+ * 将 /api/children 的多种返回格式（数组 / { data } / { children }）统一成下拉选项
+ * @param value 接口返回的孩子列表
+ */
+const normalizeChildOptions = (value: unknown): ChildOption[] => {
+  const list = Array.isArray(value)
+    ? value
+    : value && typeof value === "object"
+      ? Array.isArray((value as { data?: unknown }).data)
+        ? (value as { data: unknown[] }).data
+        : Array.isArray((value as { children?: unknown }).children)
+          ? (value as { children: unknown[] }).children
+          : []
+      : [];
+
+  const seen = new Set<string>();
+  return list.reduce<ChildOption[]>((result, item: any) => {
+    if (!item || item.id === undefined || item.id === null) return result;
+
+    const id = String(item.id).trim();
+    if (!id || seen.has(id)) return result;
+
+    seen.add(id);
+    result.push({
+      id,
+      nickname: String(item.nickname ?? item.name ?? "未命名孩子"),
+    });
+    return result;
+  }, []);
+};
+
 export default function ChatPage() {
   const router = useRouter();
-  const { user, children } = useAuthStore();
+  const { user, children: storeChildren } = useAuthStore();
   const [selectedChild, setSelectedChild] = useState<string>("");
+  const [fetchedChildren, setFetchedChildren] = useState<ChildOption[]>([]);
+  const [childrenLoading, setChildrenLoading] = useState(true);
+  const [childrenError, setChildrenError] = useState("");
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
 
-  // 设置默认孩子
+  // 同时兼容 store 中已有的孩子与接口返回的孩子，并去重
+  const children = useMemo(
+    () => normalizeChildOptions([...fetchedChildren, ...storeChildren]),
+    [fetchedChildren, storeChildren]
+  );
+
+  /**
+   * 直接请求 /api/children 加载孩子列表；store 为空时不再导致下拉为空
+   */
   useEffect(() => {
-    if (children.length > 0 && !selectedChild) {
-      setSelectedChild(children[0].id);
-    }
-  }, [children, selectedChild]);
+    let cancelled = false;
+
+    const loadChildren = async () => {
+      setChildrenLoading(true);
+      setChildrenError("");
+      try {
+        const res = await fetch("/api/children");
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error((data as { error?: string } | null)?.error || "孩子列表加载失败");
+        }
+        if (!cancelled) {
+          setFetchedChildren(normalizeChildOptions(data));
+        }
+      } catch (error) {
+        console.error("加载孩子列表失败:", error);
+        if (!cancelled) {
+          setFetchedChildren([]);
+          setChildrenError("孩子列表加载失败，请刷新重试");
+        }
+      } finally {
+        if (!cancelled) {
+          setChildrenLoading(false);
+        }
+      }
+    };
+
+    loadChildren();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 设置默认孩子；接口返回后即可启用四个对话入口
+  useEffect(() => {
+    if (children.length === 0) return;
+    setSelectedChild((current) =>
+      children.some((child) => child.id === current) ? current : children[0].id
+    );
+  }, [children]);
 
   // 加载会话列表
   useEffect(() => {
@@ -137,19 +223,28 @@ export default function ChatPage() {
             <p className="text-gray-600 mt-1">随时随地，有问必答</p>
           </div>
 
-          {/* 孩子选择 */}
-          <Select value={selectedChild} onValueChange={setSelectedChild}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="选择孩子" />
-            </SelectTrigger>
-            <SelectContent>
-              {children.map((child) => (
-                <SelectItem key={child.id} value={child.id}>
-                  {child.nickname}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {/* 孩子选择：选项来自 /api/children，Radix Select.Item 使用非空 id 作为 value */}
+          <div className="flex flex-col items-end gap-1">
+            <Select value={selectedChild} onValueChange={setSelectedChild} disabled={children.length === 0}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="选择孩子" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.nickname}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {childrenLoading && <p className="text-xs text-gray-500">正在加载孩子...</p>}
+            {!childrenLoading && childrenError && (
+              <p className="text-xs text-red-500">{childrenError}</p>
+            )}
+            {!childrenLoading && !childrenError && children.length === 0 && (
+              <p className="text-xs text-gray-500">暂无孩子，请先创建孩子账户</p>
+            )}
+          </div>
         </div>
 
         {/* 快速开始 */}

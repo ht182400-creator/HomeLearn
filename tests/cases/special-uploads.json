@@ -1,0 +1,41 @@
+[
+  {
+    "id": "TI-UI-001",
+    "description": "JSONL 题包可选择并导入",
+    "input": {
+      "path": "/dashboard/questions/import",
+      "file": "special-smoke.jsonl",
+      "action": "setInputFiles + 选择数学 + 点击导入题包"
+    },
+    "expected": {
+      "visibleText": ["扫描 1 题", "新增 1 题"],
+      "enabledButton": "导入题包"
+    }
+  },
+  {
+    "id": "PDF-UI-001",
+    "description": "PDF 文件可选择并进入配置步骤",
+    "input": {
+      "path": "/dashboard/questions/import",
+      "file": "special-smoke.pdf",
+      "action": "setInputFiles + 点击下一步：配置参数"
+    },
+    "expected": {
+      "visibleText": ["配置识别参数", "special-smoke.pdf"],
+      "enabledButton": "下一步：配置参数"
+    }
+  },
+  {
+    "id": "OCR-UI-001",
+    "description": "图片可选择并启用识别按钮",
+    "input": {
+      "path": "/dashboard/ocr",
+      "file": "special-smoke.png",
+      "action": "setInputFiles"
+    },
+    "expected": {
+      "visibleText": ["开始识别"],
+      "enabledButton": "开始识别"
+    }
+  }
+]

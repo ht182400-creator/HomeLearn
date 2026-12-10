@@ -9,6 +9,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { QUESTION_TYPE_LABELS, getDifficultyLabel, getDifficultyColor } from "@/lib/utils";
 import { renderAnalysisHtml } from "@/lib/solution/math-render";
+import { normalizeQuestionOptions } from "@/lib/validators/question";
 
 interface PageProps {
   params: { id: string };
@@ -76,6 +77,17 @@ export default async function QuestionDetailPage({ params }: PageProps) {
     // 其他情况，尝试直接显示
     return <p>{String(content)}</p>;
   };
+
+  /**
+   * 读取真实选项：优先 extra.options，兼容历史 metadata.options
+   */
+  const extraObject = question.extra && typeof question.extra === "object"
+    ? question.extra as Record<string, unknown>
+    : null;
+  const metadataObject = question.metadata && typeof question.metadata === "object"
+    ? question.metadata as Record<string, unknown>
+    : null;
+  const options = normalizeQuestionOptions(extraObject?.options ?? metadataObject?.options);
 
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleDateString("zh-CN", {
@@ -161,6 +173,25 @@ export default async function QuestionDetailPage({ params }: PageProps) {
             </div>
           </CardContent>
         </Card>
+
+        {/* 选择题选项：展示已保存的真实内容，不再显示占位文本 */}
+        {options.length > 0 && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg">选项</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {options.map((option) => (
+                  <li key={option.key} className="rounded-lg border bg-slate-50 px-4 py-2 text-sm">
+                    <span className="font-semibold mr-2">{option.key}.</span>
+                    <span>{option.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
 
         {/* 答案 */}
         <Card className="mb-6">

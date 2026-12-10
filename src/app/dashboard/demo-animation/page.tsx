@@ -6,7 +6,6 @@
  */
 
 import { AnimatedSolution } from '@/components/learning/animated-solution';
-import { AppShell } from '@/components/layout/app-shell';
 import type { SolutionScript } from '@/lib/solution/types';
 
 /** 演示用分镜脚本：等腰三角形证明（参考 Manim 分镜节奏：先交代条件，再出辅助线，最后给结论） */
@@ -76,9 +75,9 @@ const DEMO_SCRIPT: SolutionScript = {
 };
 
 export default function DemoAnimationPage() {
+  // 侧边导航已由 dashboard 布局统一提供，这里只保留页面内容
   return (
-    <AppShell variant="parent" title="动态解题讲解">
-      <div className="max-w-4xl">
+    <div className="max-w-4xl">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-slate-900">动态解题讲解演示</h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -97,7 +96,6 @@ export default function DemoAnimationPage() {
             <li>数据与渲染分离，后续可由 AI 网关生成结构化分镜，无需改组件。</li>
           </ul>
         </div>
-      </div>
-    </AppShell>
+    </div>
   );
 }

@@ -23,12 +23,25 @@ import { useToast } from '@/components/ui/toast';
 import { AppShell } from '@/components/layout/app-shell';
 
 /**
- * 题目选项
+ * 统一后的题目选项（前端渲染使用）
  */
 interface QuestionOption {
   label: string;
   content: string;
 }
+
+/**
+ * 题目选项的原始结构，兼容 extra.options 与 metadata.options
+ */
+type RawQuestionOption =
+  | string
+  | {
+      key?: string | number;
+      label?: string | number;
+      text?: string | number;
+      content?: string | number;
+      [key: string]: any;
+    };
 
 /**
  * 题目数据结构
@@ -40,10 +53,72 @@ interface Question {
   difficulty: number;
   answer: any;
   metadata?: {
-    options?: QuestionOption[];
+    options?: RawQuestionOption[];
+    [key: string]: any;
+  };
+  /** 题目扩展字段，新建/编辑页会把选项写入 extra.options */
+  extra?: {
+    options?: RawQuestionOption[];
     [key: string]: any;
   };
 }
+
+/**
+ * 把 /api/practice/tasks/[id] 返回的孩子答案统一成可恢复的作答对象
+ * @param value 接口返回的 answers 字段
+ */
+const normalizeSavedAnswers = (value: unknown): Record<string, any> => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return value as Record<string, any>;
+};
+
+/**
+ * 判断答案是否为空，避免空字符串/空数组被误判为已作答
+ * @param value 学生答案
+ */
+const isAnswerEmpty = (value: unknown): boolean => {
+  if (value === undefined || value === null) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+};
+
+/**
+ * 读取题目选项：优先使用 extra.options（{key,text}），兼容 metadata.options（{label,content}）
+ * @param question 当前题目
+ */
+const getQuestionOptions = (question?: Question): QuestionOption[] => {
+  if (!question) return [];
+
+  /** 将任意一种原始选项结构转换成统一的 { label, content } */
+  const normalize = (options: unknown): QuestionOption[] => {
+    if (!Array.isArray(options)) return [];
+
+    return options.reduce<QuestionOption[]>((result, option: RawQuestionOption, index) => {
+      if (typeof option === 'string') {
+        const content = option.trim();
+        if (content) {
+          result.push({ label: String.fromCharCode(65 + index), content });
+        }
+        return result;
+      }
+
+      if (!option || typeof option !== 'object') return result;
+
+      const label = String(option.key ?? option.label ?? String.fromCharCode(65 + index)).trim();
+      const content = String(option.text ?? option.content ?? '').trim();
+      if (label && content) {
+        result.push({ label, content });
+      }
+      return result;
+    }, []);
+  };
+
+  const extraOptions = normalize(question.extra?.options);
+  if (extraOptions.length > 0) return extraOptions;
+
+  return normalize(question.metadata?.options);
+};
 
 interface Task {
   id: string;
@@ -126,12 +201,27 @@ export default function TaskPracticePage() {
     }
   };
 
+  /**
+   * 拉取任务详情，并恢复已保存的作答与完成状态
+   */
   const fetchTask = async () => {
     try {
       const res = await fetch(`/api/practice/tasks/${taskId}`);
       if (res.ok) {
         const data = await res.json();
         setTask(data);
+
+        // 接口会回传已提交/暂存的孩子答案，恢复后进度与提交校验才能与答案保持一致
+        const savedAnswers = normalizeSavedAnswers(data?.answers);
+        setAnswers(savedAnswers);
+
+        const restoredCompleted = new Set<number>();
+        (data?.questions || []).forEach((question: Question, index: number) => {
+          if (!isAnswerEmpty(savedAnswers[question.id])) {
+            restoredCompleted.add(index);
+          }
+        });
+        setCompletedQuestions(restoredCompleted);
       }
     } catch (error) {
       console.error('获取任务失败:', error);
@@ -163,17 +253,12 @@ export default function TaskPracticePage() {
     setSelectedSimilarIndex(null);
   };
 
+  /**
+   * 提交整份任务答案
+   * 按钮只在提交中禁用，点击即发起 POST，避免完成状态不同步导致无请求/无反馈
+   */
   const handleSubmit = async () => {
-    if (!task) return;
-
-    // 检查是否所有题目都作答了（如果不允许跳过）
-    if (!task.allowSkip) {
-      const unanswered = task.questions.filter((_, i) => !completedQuestions.has(i));
-      if (unanswered.length > 0) {
-        showToast(`还有 ${unanswered.length} 道题目未作答，请完成后再提交`, 'error');
-        return;
-      }
-    }
+    if (!task || submitting) return;
 
     setSubmitting(true);
     try {
@@ -182,15 +267,17 @@ export default function TaskPracticePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers }),
       });
+      const data = await res.json().catch(() => null);
 
       if (res.ok) {
-        const data = await res.json();
-        showToast(data.message || '提交成功！', 'success');
+        showToast(data?.message || '提交成功！', 'success');
         router.push('/student/tasks');
-      } else {
-        const data = await res.json();
-        showToast(data.error || '提交失败', 'error');
+        return;
       }
+
+      const apiError = typeof data?.error === 'string' ? data.error.trim() : '';
+      const message = apiError || (res.status === 401 ? '登录状态已失效，请重新登录' : '提交失败，请稍后重试');
+      showToast(message, 'error');
     } catch (error) {
       console.error('提交失败:', error);
       showToast('提交失败，请重试', 'error');
@@ -237,7 +324,11 @@ export default function TaskPracticePage() {
   }
 
   const currentQuestion = task.questions[currentIndex];
-  const progress = (completedQuestions.size / task.questionCount) * 100;
+  // 以实际题目数量为准计算进度，避免 questionCount 与 questions 不一致时按钮永久禁用
+  const totalQuestions = task.questions.length || task.questionCount || 0;
+  const completedCount = Math.min(completedQuestions.size, totalQuestions);
+  const unfinishedCount = Math.max(totalQuestions - completedCount, 0);
+  const progress = totalQuestions > 0 ? (completedCount / totalQuestions) * 100 : 0;
 
   return (
     <AppShell variant="child" title="练习作答">
@@ -245,7 +336,7 @@ export default function TaskPracticePage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{task.title}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            第 {currentIndex + 1} / {task.questionCount} 题
+            第 {currentIndex + 1} / {totalQuestions} 题
           </p>
         </div>
 
@@ -258,7 +349,7 @@ export default function TaskPracticePage() {
             />
           </div>
           <span className="text-sm text-slate-500">
-            {completedQuestions.size}/{task.questionCount}
+            {completedCount}/{totalQuestions}
           </span>
         </div>
       </div>
@@ -314,7 +405,7 @@ export default function TaskPracticePage() {
             </div>
             {!task.allowSkip && (
               <p className="text-sm text-muted-foreground mt-2">
-                <span className="text-orange-500">*</span> 必须按顺序作答所有题目
+                <span className="text-orange-500">*</span> 请按顺序作答；未作答题目也会随任务提交
               </p>
             )}
           </CardContent>
@@ -361,13 +452,22 @@ export default function TaskPracticePage() {
               {(currentQuestion?.type === 'SINGLE_CHOICE' || currentQuestion?.type === 'TRUE_FALSE') && (
                 <div className="space-y-2">
                   {(() => {
-                    // 从 metadata 获取选项，如果没有则使用默认 A/B/C/D
-                    const options = currentQuestion.metadata?.options || [
-                      { label: 'A', content: '选项内容' },
-                      { label: 'B', content: '选项内容' },
-                      { label: 'C', content: '选项内容' },
-                      { label: 'D', content: '选项内容' },
-                    ];
+                    // 优先读取 extra.options，兼容 metadata.options；两者都为空时不再显示占位选项
+                    const options = getQuestionOptions(currentQuestion);
+                    if (options.length === 0) {
+                      return (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+                          <p className="font-medium mb-2">该题未配置选项</p>
+                          <input
+                            className="w-full rounded-md border border-amber-200 bg-white px-3 py-2 focus:border-primary focus:outline-none"
+                            placeholder="请直接输入答案（如：A）"
+                            value={typeof answers[currentQuestion.id] === 'string' ? answers[currentQuestion.id] : ''}
+                            onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
+                          />
+                        </div>
+                      );
+                    }
+
                     return options.map((option) => (
                       <button
                         key={option.label}
@@ -394,22 +494,27 @@ export default function TaskPracticePage() {
                     <span>◆</span> 多选题（可选择多个答案）
                   </p>
                   {(() => {
-                    const options = currentQuestion.metadata?.options;
-                    
-                    // 如果没有 metadata.options，不渲染选项按钮，让用户用文本框作答
-                    if (!options || options.length === 0) {
+                    const options = getQuestionOptions(currentQuestion);
+
+                    // 没有配置选项时给出明确提示，同时保留文本作答入口
+                    if (options.length === 0) {
                       return (
-                        <textarea
-                          className="w-full p-4 rounded-lg border-2 border-gray-200 focus:border-primary focus:outline-none min-h-[120px] resize-none"
-                          placeholder="请选择答案后输入（如：AB、ABC）..."
-                          value={answers[currentQuestion.id] || ''}
-                          onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
-                        />
+                        <div className="space-y-2">
+                          <p className="text-sm text-amber-700">该题未配置选项，请直接输入答案（如：AB、ABC）</p>
+                          <textarea
+                            className="w-full p-4 rounded-lg border-2 border-gray-200 focus:border-primary focus:outline-none min-h-[120px] resize-none"
+                            placeholder="请输入答案（如：AB、ABC）..."
+                            value={typeof answers[currentQuestion.id] === 'string' ? answers[currentQuestion.id] : ''}
+                            onChange={(e) => handleAnswer(currentQuestion.id, e.target.value)}
+                          />
+                        </div>
                       );
                     }
 
-                    // 当前已选中的多选答案
-                    const selected = (answers[currentQuestion.id] as string[]) || [];
+                    // 当前已选中的多选答案（兼容文本作答留下的字符串答案）
+                    const selected = Array.isArray(answers[currentQuestion.id])
+                      ? (answers[currentQuestion.id] as string[])
+                      : [];
                     
                     const toggleOption = (label: string) => {
                       let newSelected: string[];
@@ -533,7 +638,7 @@ export default function TaskPracticePage() {
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={submitting || (!task.allowSkip && completedQuestions.size < task.questionCount)}
+              disabled={submitting}
               className="bg-green-600 hover:bg-green-700"
             >
               {submitting ? (
@@ -552,9 +657,9 @@ export default function TaskPracticePage() {
         </div>
 
         {/* 未完成提示 */}
-        {!task.allowSkip && completedQuestions.size < task.questionCount && (
+        {!task.allowSkip && unfinishedCount > 0 && (
           <p className="text-center text-sm text-muted-foreground mt-4">
-            还剩 {task.questionCount - completedQuestions.size} 道题目未作答
+            还剩 {unfinishedCount} 道题目未作答
           </p>
         )}
 

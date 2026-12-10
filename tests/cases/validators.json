@@ -48,5 +48,63 @@
     "description": "非法题型应被拒绝",
     "input": { "schema": "CreateQuestionSchema", "type": "INVALID_TYPE" },
     "expected": { "success": false }
+  },
+  {
+    "id": "VALID-006",
+    "module": "题目表单",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "提交年级 gradeId 应通过校验并保留原值",
+    "input": { "schema": "CreateQuestionSchema", "gradeId": "PRIMARY_3" },
+    "expected": { "success": true, "gradeId": "PRIMARY_3" }
+  },
+  {
+    "id": "VALID-007",
+    "module": "题目表单",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "正常值",
+    "description": "选择题 extra.options 应通过校验并保留 A-D 选项",
+    "input": {
+      "schema": "CreateQuestionSchema",
+      "type": "SINGLE_CHOICE",
+      "extra": { "options": [{ "key": "A", "text": "1" }, { "key": "B", "text": "2" }, { "key": "C", "text": "3" }, { "key": "D", "text": "4" }] }
+    },
+    "expected": { "success": true, "optionCount": 4 }
+  },
+  {
+    "id": "VALID-008",
+    "module": "题目表单",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "选项正文为空应被校验拒绝",
+    "input": {
+      "schema": "CreateQuestionSchema",
+      "type": "SINGLE_CHOICE",
+      "extra": { "options": [{ "key": "A", "text": "" }] }
+    },
+    "expected": { "success": false }
+  },
+  {
+    "id": "VALID-009",
+    "module": "题目表单",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "兼容性",
+    "description": "历史 metadata.options 的 label/content 应归一化为 key/text",
+    "input": { "options": [{ "label": "A", "content": "选项一" }] },
+    "expected": { "key": "A", "text": "选项一" }
+  },
+  {
+    "id": "VALID-010",
+    "module": "题目表单",
+    "language": "TypeScript",
+    "level": "单元",
+    "tech": "边界值",
+    "description": "空年级 gradeId 应被拒绝，避免写入非法枚举",
+    "input": { "schema": "CreateQuestionSchema", "gradeId": "" },
+    "expected": { "success": false }
   }
 ]

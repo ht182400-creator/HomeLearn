@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { GRADE_LABELS } from '@/lib/utils';
+import { useToast } from '@/components/ui/toast';
 
 interface ChildStats {
   totalStudyTime: number;
@@ -50,8 +51,11 @@ interface Child {
 }
 
 export default function ChildrenPage() {
+  const { showToast } = useToast();
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
+  // 登录状态失效时展示引导，而不是把错误对象当成孩子数组渲染
+  const [authError, setAuthError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [createLogin, setCreateLogin] = useState(false);
@@ -64,21 +68,50 @@ export default function ChildrenPage() {
   const [savedLoginInfo, setSavedLoginInfo] = useState<{ username: string; password: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchChildren();
-  }, []);
-
+  /**
+   * 加载孩子列表：校验响应状态与数组类型，避免错误对象进入 children.map
+   */
   const fetchChildren = async () => {
+    setLoading(true);
+    setAuthError(false);
     try {
       const res = await fetch('/api/children?includeStats=true');
-      const data = await res.json();
-      setChildren(data);
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setChildren([]);
+        if (res.status === 401) {
+          setAuthError(true);
+          return;
+        }
+        const apiError = data && typeof data === 'object' && 'error' in data
+          ? String((data as { error?: unknown }).error || '')
+          : '';
+        showToast(apiError || '获取孩子列表失败，请稍后重试', 'error');
+        return;
+      }
+
+      if (!Array.isArray(data)) {
+        setChildren([]);
+        showToast('孩子列表数据格式异常，请稍后重试', 'error');
+        return;
+      }
+
+      setChildren(data as Child[]);
     } catch (error) {
       console.error('获取孩子列表失败:', error);
+      setChildren([]);
+      showToast('获取孩子列表失败，请检查网络后重试', 'error');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchChildren();
+    // showToast 由 ToastProvider 稳定提供，无需重复触发请求
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,7 +220,7 @@ export default function ChildrenPage() {
 
       <main className="container mx-auto px-4 py-8">
         {/* Add Button */}
-        {!showForm && (
+        {!showForm && !authError && (
           <Button onClick={() => setShowForm(true)} className="mb-6">
             <Plus className="h-4 w-4 mr-2" />
             添加孩子
@@ -327,6 +360,17 @@ export default function ChildrenPage() {
           <div className="flex justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
+        ) : authError ? (
+          <Card className="py-12 text-center">
+            <AlertCircle className="h-16 w-16 mx-auto mb-4 text-amber-500 opacity-70" />
+            <h3 className="text-lg font-medium mb-2">登录状态已失效</h3>
+            <p className="text-muted-foreground mb-4">
+              请重新登录后继续管理孩子账户
+            </p>
+            <Link href="/login?callbackUrl=/dashboard/children">
+              <Button>前往登录</Button>
+            </Link>
+          </Card>
         ) : children.length === 0 ? (
           <Card className="py-12 text-center">
             <User className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-50" />

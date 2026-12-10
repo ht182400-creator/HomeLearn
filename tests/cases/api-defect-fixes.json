@@ -1,0 +1,286 @@
+[
+  {
+    "id": "API-FIX-001",
+    "module": "孩子接口安全",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "GET /api/children 不返回密码哈希",
+    "input": { "route": "children-get", "includeStats": false },
+    "expected": {
+      "status": 200,
+      "arrayItemFields": ["id", "nickname", "grade", "avatar", "username", "createdAt"],
+      "noSensitiveFields": ["passwordHash"],
+      "selectNoHash": true
+    }
+  },
+  {
+    "id": "API-FIX-002",
+    "module": "孩子接口安全",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "GET /api/children?includeStats=true 保留统计结构且不返回密码哈希",
+    "input": { "route": "children-get", "includeStats": true },
+    "expected": {
+      "status": 200,
+      "noSensitiveFields": ["passwordHash"],
+      "selectNoHash": true,
+      "stats": {
+        "totalStudyTime": 3,
+        "totalPractice": 2,
+        "totalCorrect": 5,
+        "wrongCount": 2,
+        "reviewDue": 1,
+        "speechCount": 3
+      }
+    }
+  },
+  {
+    "id": "API-FIX-003",
+    "module": "孩子接口安全",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "POST /api/children 创建响应不返回密码哈希",
+    "input": {
+      "route": "children-post",
+      "body": { "nickname": "小明", "username": "child1", "password": "plain-secret" }
+    },
+    "expected": {
+      "status": 200,
+      "hasFields": ["id", "nickname", "username", "hasPassword", "loginInfo"],
+      "noSensitiveFields": ["passwordHash"],
+      "selectNoHash": true
+    }
+  },
+  {
+    "id": "API-FIX-004",
+    "module": "孩子接口安全",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "安全测试",
+    "description": "PUT /api/children/[id] 更新响应不返回密码哈希",
+    "input": {
+      "route": "children-put",
+      "body": { "nickname": "小明2", "grade": "PRIMARY_1" }
+    },
+    "expected": {
+      "status": 200,
+      "hasFields": ["id", "nickname", "grade", "avatar", "username", "createdAt"],
+      "noSensitiveFields": ["passwordHash"],
+      "selectNoHash": true,
+      "findFirstSelectNoHash": true
+    }
+  },
+  {
+    "id": "API-FIX-005",
+    "module": "题库关键词搜索",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "普通关键词搜索返回 200，并通过关联表匹配标签",
+    "input": { "route": "questions-get", "keyword": "分数" },
+    "expected": { "status": 200, "keywordContains": "分数" }
+  },
+  {
+    "id": "API-FIX-006",
+    "module": "题库关键词搜索",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "异常场景",
+    "description": "含特殊字符的关键词搜索仍返回 200",
+    "input": { "route": "questions-get", "keyword": "' OR 1=1 -- %" },
+    "expected": { "status": 200, "keywordContains": "' OR 1=1 -- %" }
+  },
+  {
+    "id": "API-FIX-007",
+    "module": "题库关键词搜索",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "错误推测",
+    "description": "关键词搜索底层报错时不向前端泄漏 Prisma 错误",
+    "input": {
+      "route": "questions-get",
+      "keyword": "any",
+      "dbError": "PrismaClientKnownRequestError: Invalid field `tags`"
+    },
+    "expected": { "status": 500, "noLeak": "PrismaClientKnownRequestError: Invalid field `tags`" }
+  },
+  {
+    "id": "API-FIX-008",
+    "module": "学科字典接口",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "GET /api/subjects 返回 200 且 subjects 为数组",
+    "input": { "route": "subjects-get" },
+    "expected": {
+      "status": 200,
+      "subjectsArray": true,
+      "subjectFields": ["id", "name", "code"]
+    }
+  },
+  {
+    "id": "API-FIX-009",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "POST 合法 gradeId 与 extra.options 应写入题目",
+    "input": {
+      "route": "questions-post",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A",
+        "gradeId": "PRIMARY_2",
+        "extra": {
+          "options": [
+            { "key": "A", "text": "选项一" },
+            { "key": "B", "text": "选项二" }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "status": 201,
+      "createData": {
+        "grade": "PRIMARY_2",
+        "extra": {
+          "options": [
+            { "key": "A", "text": "选项一" },
+            { "key": "B", "text": "选项二" }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "API-FIX-010",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "负面测试",
+    "description": "POST 非法 gradeId 应返回 400 且不落库",
+    "input": {
+      "route": "questions-post",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A",
+        "gradeId": "NOT_A_GRADE"
+      }
+    },
+    "expected": { "status": 400, "error": "年级值无效", "noCreate": true }
+  },
+  {
+    "id": "API-FIX-011",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "POST 未提供年级与选项时不应写入 grade/extra",
+    "input": {
+      "route": "questions-post",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A"
+      }
+    },
+    "expected": { "status": 201, "absentCreateFields": ["grade", "extra"] }
+  },
+  {
+    "id": "API-FIX-012",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "PUT 提供 extra.options 时应覆盖写入选项",
+    "input": {
+      "route": "question-put",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A",
+        "gradeId": "MIDDLE_1",
+        "extra": { "options": [{ "key": "A", "text": "新选项" }] }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "updateData": {
+        "grade": "MIDDLE_1",
+        "extra": { "options": [{ "key": "A", "text": "新选项" }] }
+      }
+    }
+  },
+  {
+    "id": "API-FIX-013",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "PUT 未提供 extra 时不应覆盖已有选项",
+    "input": {
+      "route": "question-put",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A",
+        "gradeId": "HIGH_1"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "updateData": { "grade": "HIGH_1" },
+      "absentUpdateFields": ["extra"]
+    }
+  },
+  {
+    "id": "API-FIX-014",
+    "module": "练习任务详情",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "正常值",
+    "description": "GET /api/practice/tasks/[id] 题目白名单应包含 extra",
+    "input": { "route": "practice-task-get" },
+    "expected": {
+      "status": 200,
+      "practiceQuestionSelect": {
+        "id": true,
+        "type": true,
+        "content": true,
+        "difficulty": true,
+        "answer": true,
+        "metadata": true,
+        "extra": true
+      }
+    }
+  },
+  {
+    "id": "API-FIX-015",
+    "module": "题目年级与选项落库",
+    "language": "TypeScript",
+    "level": "集成",
+    "tech": "边界值",
+    "description": "POST 空字符串 gradeId 应返回年级值无效且不落库",
+    "input": {
+      "route": "questions-post",
+      "body": {
+        "content": "题目内容",
+        "type": "SINGLE_CHOICE",
+        "subjectId": "subject-1",
+        "answer": "A",
+        "gradeId": ""
+      }
+    },
+    "expected": { "status": 400, "error": "年级值无效", "noCreate": true }
+  }
+]

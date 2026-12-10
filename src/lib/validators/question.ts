@@ -42,6 +42,40 @@ export const QuestionSourceEnum = z.enum([
 // 审核状态枚举（阶段4筛选）
 export const AuthStatusEnum = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 
+/**
+ * 选择题选项结构
+ *
+ * 存入 Question.extra.options，key 为 A/B/C/D 等展示序号，text 为选项正文。
+ * 学生端读取时会映射为既有 { label, content } 结构。
+ */
+export const QuestionOptionSchema = z.object({
+  key: z.string().min(1, "选项序号不能为空"),
+  text: z.string().min(1, "选项内容不能为空"),
+});
+
+/** 题目扩展字段：当前仅放行选项，其余扩展字段仍由服务端自行管理 */
+export const QuestionExtraSchema = z.object({
+  options: z.array(QuestionOptionSchema).max(10, "选项数量不能超过10个").optional(),
+});
+
+/** 题目扩展字段类型 */
+export type QuestionOption = z.infer<typeof QuestionOptionSchema>;
+
+/**
+ * 归一化题目选项：优先 extra.options，兼容历史 metadata.options
+ * @param value 可能是 extra.options 或 metadata.options 的 JSON 值
+ */
+export function normalizeQuestionOptions(value: unknown): QuestionOption[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): QuestionOption[] => {
+    if (!item || typeof item !== "object") return [];
+    const raw = item as Record<string, unknown>;
+    const key = typeof raw.key === "string" ? raw.key : typeof raw.label === "string" ? raw.label : "";
+    const text = typeof raw.text === "string" ? raw.text : typeof raw.content === "string" ? raw.content : "";
+    return key && text ? [{ key, text }] : [];
+  });
+}
+
 // 解析可信度枚举（metadata.verified_by / verifiedBy 双键兼容）
 export const VerifiedByEnum = z.enum(["none", "auto", "teacher"]);
 
@@ -65,8 +99,8 @@ export const CreateQuestionSchema = z.object({
   // 科目 ID
   subjectId: z.string().min(1, "请选择科目"),
 
-  // 年级 ID（可选）
-  gradeId: z.string().optional(),
+  // 年级 ID（可选；空字符串视为未选择，避免写入非法枚举）
+  gradeId: z.string().min(1, "请选择年级").optional(),
 
   // 孩子账户 ID（可选）
   childId: z.string().optional(),
@@ -91,6 +125,9 @@ export const CreateQuestionSchema = z.object({
 
   // 知识点标签（可选，逗号分隔）
   tags: z.string().optional(),
+
+  // 扩展字段（选择题选项写入 extra.options）
+  extra: QuestionExtraSchema.optional(),
 });
 
 // 更新题目验证

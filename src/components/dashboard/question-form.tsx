@@ -16,8 +16,41 @@ import {
   type QuestionType,
   type Difficulty,
   type CreateQuestionInput,
+  type QuestionOption,
 } from "@/lib/validators/question";
 import { cn } from "@/lib/utils";
+
+/** 需要选项输入的题型 */
+const CHOICE_TYPES: QuestionType[] = ["SINGLE_CHOICE", "MULTIPLE_CHOICE"];
+/** 判断题选项键：与答案格式提示 true/false 保持一致 */
+const TRUE_FALSE_KEYS = ["true", "false"];
+
+/**
+ * 判断当前题型是否需要展示选项录入
+ */
+function needsOptions(type: QuestionType): boolean {
+  return CHOICE_TYPES.includes(type) || type === "TRUE_FALSE";
+}
+
+/**
+ * 按题型返回期望的选项键
+ */
+function optionKeysForType(type: QuestionType): string[] {
+  if (type === "TRUE_FALSE") return TRUE_FALSE_KEYS;
+  return ["A", "B", "C", "D"];
+}
+
+/**
+ * 生成题型对应的空选项模板（判断题使用 true/false，与学生端答案格式一致）
+ */
+function buildDefaultOptions(type: QuestionType): QuestionOption[] {
+  if (!needsOptions(type)) return [];
+  return optionKeysForType(type).map((key) => ({
+    key,
+    text: key === "true" ? "正确" : key === "false" ? "错误" : "",
+  }));
+}
+
 
 interface Subject {
   id: string;
@@ -55,17 +88,26 @@ export function QuestionForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
 
-  // 表单数据
-  const [formData, setFormData] = useState<CreateQuestionInput>({
-    content: initialData?.content || "",
-    type: initialData?.type || "SINGLE_CHOICE",
-    subjectId: initialData?.subjectId || "",
-    gradeId: initialData?.gradeId || "",
-    difficulty: initialData?.difficulty || "MEDIUM",
-    answer: initialData?.answer || "",
-    explanation: initialData?.explanation || "",
-    tags: initialData?.tags || "",
-    childId: initialData?.childId || "",
+  // 表单数据；编辑页传入的 extra.options 用于回填选项，缺省时按题型生成空模板
+  const [formData, setFormData] = useState<CreateQuestionInput>(() => {
+    const initialType = initialData?.type || "SINGLE_CHOICE";
+    const savedOptions = initialData?.extra?.options ?? [];
+    return {
+      content: initialData?.content || "",
+      type: initialType,
+      subjectId: initialData?.subjectId || "",
+      gradeId: initialData?.gradeId || "",
+      difficulty: initialData?.difficulty || "MEDIUM",
+      answer: initialData?.answer || "",
+      explanation: initialData?.explanation || "",
+      tags: initialData?.tags || "",
+      childId: initialData?.childId || "",
+      extra: {
+        options: savedOptions.length > 0
+          ? savedOptions.map((option) => ({ key: option.key, text: option.text }))
+          : buildDefaultOptions(initialType),
+      },
+    };
   });
 
   // 下拉选项数据
@@ -117,6 +159,19 @@ export function QuestionForm({
       return false;
     }
 
+    // 选择题/判断题必须填写全部选项正文，避免学生端出现“选项内容”占位
+    if (needsOptions(formData.type)) {
+      const options = formData.extra?.options ?? [];
+      const hasText = (key: string) => Boolean(options.find((option) => option.key === key)?.text.trim());
+      const expectedKeys = optionKeysForType(formData.type);
+      // 判断题同时接受历史 A/B 选项，兼容旧题回填
+      const legacyTrueFalse = formData.type === "TRUE_FALSE" && ["A", "B"].every(hasText);
+      if (!legacyTrueFalse && !expectedKeys.every(hasText)) {
+        setErrors({ extra: "请填写全部选项内容" });
+        return false;
+      }
+    }
+
     try {
       CreateQuestionSchema.parse(formData);
       setErrors({});
@@ -160,10 +215,18 @@ export function QuestionForm({
 
       console.log("发送请求到:", url, "方法:", method);
 
+      // 年级通过 gradeId 提交（服务端映射为 Question.grade）；选项统一走 extra.options
+      const payload: CreateQuestionInput = {
+        ...formData,
+        extra: {
+          options: needsOptions(formData.type) ? formData.extra?.options ?? [] : [],
+        },
+      };
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -199,6 +262,51 @@ export function QuestionForm({
         return newErrors;
       });
     }
+  };
+
+  /**
+   * 切换题型时同步选项模板：单选/多选共用 A-D，判断题使用 true/false，其他题型清空选项
+   */
+  const handleTypeChange = (nextType: QuestionType) => {
+    updateField("type", nextType);
+    setFormData((prev) => {
+      const expectedKeys = optionKeysForType(nextType);
+      const currentKeys = (prev.extra?.options ?? []).map((option) => option.key);
+      const keysMatched = needsOptions(nextType)
+        && currentKeys.length === expectedKeys.length
+        && expectedKeys.every((key, index) => currentKeys[index] === key);
+      return {
+        ...prev,
+        extra: {
+          options: keysMatched ? prev.extra?.options ?? [] : buildDefaultOptions(nextType),
+        },
+      };
+    });
+    // 切换题型后清空旧选项校验提示
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+      delete newErrors.extra;
+      return newErrors;
+    });
+  };
+
+  /**
+   * 更新指定选项正文
+   */
+  const updateOptionText = (key: string, text: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      extra: {
+        options: (prev.extra?.options ?? []).map((option) =>
+          option.key === key ? { ...option, text } : option
+        ),
+      },
+    }));
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+      delete newErrors.extra;
+      return newErrors;
+    });
   };
 
   // 获取当前题目类型的答案提示
@@ -305,7 +413,7 @@ export function QuestionForm({
             <select
               id="type"
               value={formData.type}
-              onChange={(e) => updateField("type", e.target.value as QuestionType)}
+              onChange={(e) => handleTypeChange(e.target.value as QuestionType)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {Object.entries(QuestionTypeLabels).map(([value, label]) => (
@@ -369,6 +477,39 @@ export function QuestionForm({
 已知函数 f(x) = x² - 2ax + 3，当 x ∈ [1,3] 时，f(x) 的最小值为 2，求实数 a 的取值范围。"
         />
       </Card>
+
+      {/* 选择题选项：写入 extra.options，学生端按 key/text 读取 */}
+      {needsOptions(formData.type) && (
+        <Card className="p-6">
+          <h2 className="text-lg font-semibold mb-1">
+            选项设置 <span className="text-red-500">*</span>
+          </h2>
+          <p className="text-xs text-gray-500 mb-4">
+            {formData.type === "TRUE_FALSE"
+              ? "判断题选项使用 true/false，对应答案解析中的 true（正确）与 false（错误）"
+              : "请依次填写 A-D 四个选项，保存后学生端将展示真实选项"}
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(formData.extra?.options ?? []).map((option) => (
+              <div className="space-y-2" key={option.key}>
+                <Label htmlFor={`option-${option.key}`}>
+                  {option.key === "true" ? "true（正确）" : option.key === "false" ? "false（错误）" : option.key}
+                </Label>
+                <Input
+                  id={`option-${option.key}`}
+                  value={option.text}
+                  onChange={(e) => updateOptionText(option.key, e.target.value)}
+                  placeholder={`请输入选项 ${option.key} 的内容`}
+                />
+              </div>
+            ))}
+          </div>
+          {errors.extra && (
+            <p className="text-sm text-red-500 mt-3">{errors.extra}</p>
+          )}
+        </Card>
+      )}
 
       {/* 答案 */}
       <Card className="p-6">

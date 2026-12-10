@@ -7,7 +7,6 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -245,9 +244,9 @@ export default function CatalogPage() {
     }
   }
 
+  // 侧边导航由 dashboard 布局统一提供，此处只渲染页面内容
   return (
-    <AppShell variant="parent" title="教材考点与 RAG">
-      <div className="max-w-6xl space-y-6">
+    <div className="max-w-6xl space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
@@ -342,7 +341,6 @@ export default function CatalogPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    </AppShell>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import type { QuestionType } from "@/lib/validators/question";
+import { normalizeQuestionOptions } from "@/lib/validators/question";
 
 interface PageProps {
   params: { id: string };
@@ -76,6 +77,15 @@ export default async function EditQuestionPage({ params }: PageProps) {
     ? question.questionTags.map(qt => qt.tag.name).join(", ")
     : "";
 
+  // 选项统一回填为 extra.options（key/text），兼容历史 metadata.options（label/content）
+  const extraObject = question.extra && typeof question.extra === "object"
+    ? question.extra as Record<string, unknown>
+    : null;
+  const metadataObject = question.metadata && typeof question.metadata === "object"
+    ? question.metadata as Record<string, unknown>
+    : null;
+  const options = normalizeQuestionOptions(extraObject?.options ?? metadataObject?.options);
+
   const initialData = {
     content: contentStr,
     // DB 中保留旧枚举值（COMPOSITION/READING/LISTENING），表单仅支持当前题型
@@ -83,11 +93,13 @@ export default async function EditQuestionPage({ params }: PageProps) {
       ? 'OTHER'
       : question.type) as QuestionType,
     subjectId: question.subjectId,
+    // DB 字段 grade 对应表单/接口的 gradeId，回填后 PUT 才会继续写入年级
     gradeId: question.grade || undefined,
     difficulty: difficultyValue as "EASY" | "MEDIUM" | "HARD",
     answer: answerStr,
     explanation: analysisStr,
     tags: tagsStr,
+    extra: options.length > 0 ? { options } : undefined,
   };
 
   return (

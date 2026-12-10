@@ -71,6 +71,8 @@ export async function GET(
         difficulty: true,
         answer: true,
         metadata: true,
+        // 选择题真实选项存放在 extra.options，学生端优先读取
+        extra: true,
       },
     });
 

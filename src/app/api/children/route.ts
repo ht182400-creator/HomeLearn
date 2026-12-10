@@ -3,7 +3,10 @@ import { auth } from '@/lib/auth';
 import prisma from '@/lib/db';
 import bcrypt from 'bcryptjs';
 
-// 获取所有孩子账户
+/**
+ * 获取所有孩子账户。
+ * 使用 select 白名单读取字段，密码哈希等敏感字段不会进入查询与响应。
+ */
 export async function GET(request: Request) {
   try {
     const session = await auth();
@@ -17,16 +20,26 @@ export async function GET(request: Request) {
     const children = await prisma.childAccount.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: 'desc' },
-      include: includeStats ? {
-        wrongQuestions: {
-          where: { mastered: false }, // 只统计未掌握的错题
-        },
-        practiceRecords: true,
-        speechResults: true,
-      } : undefined,
+      // 白名单：基础字段固定，只有需要统计时才附加统计所需字段
+      select: {
+        id: true,
+        nickname: true,
+        grade: true,
+        avatar: true,
+        username: true,
+        createdAt: true,
+        ...(includeStats ? {
+          wrongQuestions: {
+            where: { mastered: false }, // 只统计未掌握的错题
+            select: { nextReview: true },
+          },
+          practiceRecords: { select: { duration: true, correctCount: true } },
+          speechResults: { select: { id: true } },
+        } : {}),
+      },
     });
 
-    // 处理数据，添加统计信息
+    // 处理数据，添加统计信息；base 中不包含任何密码相关字段
     const processedChildren = children.map((child: typeof children[number] & { practiceRecords?: any[]; wrongQuestions?: any[]; speechResults?: any[] }) => {
       const base = {
         id: child.id,
@@ -34,7 +47,6 @@ export async function GET(request: Request) {
         grade: child.grade,
         avatar: child.avatar,
         username: child.username,
-        passwordHash: child.passwordHash,
         createdAt: child.createdAt.toISOString(),
       };
 
@@ -77,7 +89,10 @@ export async function GET(request: Request) {
   }
 }
 
-// 创建孩子账户
+/**
+ * 创建孩子账户。
+ * 创建时只回传白名单字段；密码哈希仅写入数据库，不进入响应体。
+ */
 export async function POST(request: Request) {
   try {
     const session = await auth();
@@ -114,6 +129,15 @@ export async function POST(request: Request) {
 
     const child = await prisma.childAccount.create({
       data: childData,
+      // 白名单：避免把新写入的 passwordHash 带回前端
+      select: {
+        id: true,
+        nickname: true,
+        grade: true,
+        avatar: true,
+        username: true,
+        createdAt: true,
+      },
     });
 
     return NextResponse.json({

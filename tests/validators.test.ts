@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { SendMessageSchema, truncateContext } from '@/lib/validators/chat';
-import { CreateQuestionSchema } from '@/lib/validators/question';
+import { CreateQuestionSchema, normalizeQuestionOptions } from '@/lib/validators/question';
 
 const validMessage = {
   sessionId: 'session-1',
@@ -47,6 +47,37 @@ describe('输入校验与上下文工具', () => {
 
   it('VALID-005 非法题型应被拒绝', () => {
     const result = CreateQuestionSchema.safeParse({ ...validQuestion, type: 'INVALID_TYPE' });
+    expect(result.success).toBe(false);
+  });
+
+  it('VALID-006 提交年级 gradeId 应通过校验并保留原值', () => {
+    const result = CreateQuestionSchema.safeParse({ ...validQuestion, gradeId: 'PRIMARY_3' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.gradeId).toBe('PRIMARY_3');
+  });
+
+  it('VALID-007 选择题 extra.options 应通过校验并保留 A-D 选项', () => {
+    const options = ['A', 'B', 'C', 'D'].map((key) => ({ key, text: `选项 ${key}` }));
+    const result = CreateQuestionSchema.safeParse({ ...validQuestion, extra: { options } });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.extra?.options).toEqual(options);
+  });
+
+  it('VALID-008 选项正文为空应被校验拒绝', () => {
+    const result = CreateQuestionSchema.safeParse({
+      ...validQuestion,
+      extra: { options: [{ key: 'A', text: '' }] },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('VALID-009 历史 metadata.options 的 label/content 应归一化为 key/text', () => {
+    const options = normalizeQuestionOptions([{ label: 'A', content: '选项一' }]);
+    expect(options).toEqual([{ key: 'A', text: '选项一' }]);
+  });
+
+  it('VALID-010 空年级 gradeId 应被拒绝，避免写入非法枚举', () => {
+    const result = CreateQuestionSchema.safeParse({ ...validQuestion, gradeId: '' });
     expect(result.success).toBe(false);
   });
 });

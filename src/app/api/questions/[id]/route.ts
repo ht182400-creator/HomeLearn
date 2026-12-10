@@ -59,7 +59,10 @@ export async function GET(
   }
 }
 
-// PUT /api/questions/[id] - 更新题目
+/**
+ * PUT /api/questions/[id] - 更新题目。
+ * 仅在请求显式提供 extra.options 时覆盖选项，避免 partial update 清空已有数据。
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -111,6 +114,10 @@ export async function PUT(
         answer: validatedData.answer,
         analysis: validatedData.explanation || undefined,
         updatedAt: new Date(),
+        // 选项：仅当请求提供 extra.options 时写入，未携带则保留原有值
+        ...(validatedData.extra?.options
+          ? { extra: { options: validatedData.extra.options } }
+          : {}),
         // 处理标签关联：先删除旧关联，再创建新关联
         ...(validatedData.tags !== undefined && {
           questionTags: {

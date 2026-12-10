@@ -8,8 +8,26 @@ import {
 } from "@/lib/validators/question";
 import { authOptions } from "@/lib/auth";
 import { canViewAllQuestions, getUserRole } from "@/lib/services/question-admin";
+import type { Grade } from "@prisma/client";
 
-// GET /api/questions - 获取题目列表
+/** 有效年级枚举，与 /api/questions/[id] 的更新校验保持一致 */
+const VALID_GRADES: Grade[] = [
+  "PRIMARY_1", "PRIMARY_2", "PRIMARY_3", "PRIMARY_4", "PRIMARY_5", "PRIMARY_6",
+  "MIDDLE_1", "MIDDLE_2", "MIDDLE_3",
+  "HIGH_1", "HIGH_2", "HIGH_3",
+];
+
+/**
+ * 判断表单提交的 gradeId 是否为合法 Grade 枚举值
+ */
+function isValidGrade(value: string): value is Grade {
+  return VALID_GRADES.includes(value as Grade);
+}
+
+/**
+ * GET /api/questions - 获取题目列表。
+ * 关键词同时匹配题干与关联标签名称，避免访问不存在的 tags 标量字段。
+ */
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -108,7 +126,14 @@ export async function GET(request: NextRequest) {
       andFilters.push({
         OR: [
           { content: { contains: keyword, mode: "insensitive" } },
-          { tags: { contains: keyword, mode: "insensitive" } },
+          // Question 没有 tags 标量字段；标签通过 questionTags -> tag.name 关联查询
+          {
+            questionTags: {
+              some: {
+                tag: { name: { contains: keyword, mode: "insensitive" } },
+              },
+            },
+          },
         ],
       });
     }
@@ -165,7 +190,9 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/questions - 创建题目
+/**
+ * POST /api/questions - 创建题目。
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -174,6 +201,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
+
+    // 年级值必须是 Grade 枚举，空字符串等非法值统一拒绝且不落库
+    const rawGradeId = (body as Record<string, unknown>).gradeId;
+    if (rawGradeId !== undefined && (typeof rawGradeId !== "string" || !isValidGrade(rawGradeId))) {
+      return NextResponse.json(
+        { error: "年级值无效", field: "gradeId" },
+        { status: 400 }
+      );
+    }
 
     // 验证输入
     const validatedData = CreateQuestionSchema.parse(body);
@@ -196,6 +232,13 @@ export async function POST(request: NextRequest) {
         answer: validatedData.answer,
         analysis: validatedData.explanation || undefined,
         userId: session.user.id,
+        // 年级与选项：只在显式提供时写入，避免写入非法枚举或空对象
+        ...(validatedData.gradeId && isValidGrade(validatedData.gradeId)
+          ? { grade: validatedData.gradeId }
+          : {}),
+        ...(validatedData.extra?.options
+          ? { extra: { options: validatedData.extra.options } }
+          : {}),
         // 处理标签关联：查找或创建 Tag，再创建 QuestionTag 关联
         ...(tagNames.length > 0 && {
           questionTags: {
