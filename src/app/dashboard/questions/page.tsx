@@ -287,7 +287,9 @@ function QuestionsPageContent() {
       return;
     }
     if (action === 'DELETE' && !confirm(`确定删除选中的 ${selectedQuestions.size} 道题目吗？`)) return;
-    if (action === 'REJECT' && !confirm(`确定驳回选中的 ${selectedQuestions.size} 道题目吗？`)) return;
+    if (action === 'REJECT' && !confirm(
+      `确定驳回选中的 ${selectedQuestions.size} 道题目吗？\n\n已发布题目会被撤回为草稿并标记为“已驳回”，学生端将不再展示这些题目。`
+    )) return;
 
     const rejectReason = action === 'REJECT'
       ? window.prompt('驳回原因（可选）：') || undefined

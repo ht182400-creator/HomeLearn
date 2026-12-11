@@ -64,7 +64,7 @@ export default async function StudentPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold mb-1">
-                {getGreeting()}{session.child.nickname}！
+                {getGreeting()}，{session.child.nickname}！
               </h1>
               <p className="opacity-90">
                 今天也要加油学习哦 💪
