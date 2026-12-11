@@ -6,8 +6,14 @@
     "level": "集成",
     "tech": "鉴权",
     "description": "未登录审核应返回 401",
-    "input": { "authenticated": false, "action": "APPROVE" },
-    "expected": { "status": 401, "error": "请先登录" }
+    "input": {
+      "authenticated": false,
+      "action": "APPROVE"
+    },
+    "expected": {
+      "status": 401,
+      "error": "请先登录"
+    }
   },
   {
     "id": "PC-REVIEW-002",
@@ -19,9 +25,24 @@
     "input": {
       "authenticated": true,
       "action": "APPROVE",
-      "question": { "id": "q1", "userId": "parent-1", "version": 2, "authStatus": "PENDING", "metadata": { "verified_by": "none" } }
+      "question": {
+        "id": "q1",
+        "userId": "parent-1",
+        "version": 2,
+        "authStatus": "PENDING",
+        "metadata": {
+          "verified_by": "none"
+        }
+      }
     },
-    "expected": { "status": 200, "authStatus": "APPROVED", "questionStatus": "PUBLISHED", "verifiedBy": "teacher", "version": 3, "versionCreated": true }
+    "expected": {
+      "status": 200,
+      "authStatus": "APPROVED",
+      "questionStatus": "PUBLISHED",
+      "verifiedBy": "teacher",
+      "version": 3,
+      "versionCreated": true
+    }
   },
   {
     "id": "PC-REVIEW-003",
@@ -33,9 +54,22 @@
     "input": {
       "authenticated": true,
       "action": "REJECT",
-      "question": { "id": "q1", "userId": "parent-1", "version": 1, "authStatus": "PENDING", "metadata": {} }
+      "question": {
+        "id": "q1",
+        "userId": "parent-1",
+        "version": 1,
+        "authStatus": "PENDING",
+        "metadata": {}
+      }
     },
-    "expected": { "status": 200, "authStatus": "REJECTED", "questionStatus": "DRAFT", "verifiedBy": "none", "version": 2, "versionCreated": true }
+    "expected": {
+      "status": 200,
+      "authStatus": "REJECTED",
+      "questionStatus": "DRAFT",
+      "verifiedBy": "none",
+      "version": 2,
+      "versionCreated": true
+    }
   },
   {
     "id": "PC-REVIEW-004",
@@ -44,8 +78,15 @@
     "level": "集成",
     "tech": "异常场景",
     "description": "题目不存在应返回 404",
-    "input": { "authenticated": true, "action": "APPROVE", "question": null },
-    "expected": { "status": 404, "error": "题目不存在" }
+    "input": {
+      "authenticated": true,
+      "action": "APPROVE",
+      "question": null
+    },
+    "expected": {
+      "status": 404,
+      "error": "题目不存在"
+    }
   },
   {
     "id": "PC-REVIEW-005",
@@ -57,9 +98,18 @@
     "input": {
       "authenticated": true,
       "action": "APPROVE",
-      "question": { "id": "q1", "userId": "other-parent", "version": 1, "authStatus": "PENDING", "metadata": {} }
+      "question": {
+        "id": "q1",
+        "userId": "other-parent",
+        "version": 1,
+        "authStatus": "PENDING",
+        "metadata": {}
+      }
     },
-    "expected": { "status": 403, "error": "无权限审核" }
+    "expected": {
+      "status": 403,
+      "error": "无权限审核"
+    }
   },
   {
     "id": "PC-REVIEW-006",
@@ -68,8 +118,14 @@
     "level": "集成",
     "tech": "边界值",
     "description": "非法审核动作应返回 400",
-    "input": { "authenticated": true, "action": "DELETE" },
-    "expected": { "status": 400, "error": "审核参数错误" }
+    "input": {
+      "authenticated": true,
+      "action": "DELETE"
+    },
+    "expected": {
+      "status": 400,
+      "error": "审核参数错误"
+    }
   },
   {
     "id": "PC-IMPORT-001",
@@ -78,8 +134,14 @@
     "level": "集成",
     "tech": "鉴权",
     "description": "未登录导入题包应返回 401",
-    "input": { "authenticated": false, "datasetId": "TAL_SCQ5K_CN" },
-    "expected": { "status": 401, "error": "请先登录" }
+    "input": {
+      "authenticated": false,
+      "datasetId": "TAL_SCQ5K_CN"
+    },
+    "expected": {
+      "status": 401,
+      "error": "请先登录"
+    }
   },
   {
     "id": "PC-IMPORT-002",
@@ -92,10 +154,27 @@
       "authenticated": true,
       "datasetId": "TAL_SCQ5K_CN",
       "subjectFound": true,
-      "parsedRecords": [{ "q": "1+1=?" }],
-      "importResult": { "scanned": 1, "normalized": 1, "imported": 1, "duplicates": 0, "existing": 0, "limited": 0, "batches": 1, "errors": [] }
+      "parsedRecords": [
+        {
+          "q": "1+1=?"
+        }
+      ],
+      "importResult": {
+        "scanned": 1,
+        "normalized": 1,
+        "imported": 1,
+        "duplicates": 0,
+        "existing": 0,
+        "limited": 0,
+        "batches": 1,
+        "errors": []
+      }
     },
-    "expected": { "status": 200, "imported": 1, "importCalled": true }
+    "expected": {
+      "status": 200,
+      "imported": 1,
+      "importCalled": true
+    }
   },
   {
     "id": "PC-IMPORT-003",
@@ -104,24 +183,42 @@
     "level": "集成",
     "tech": "异常场景",
     "description": "科目不存在应返回 400",
-    "input": { "authenticated": true, "datasetId": "TAL_SCQ5K_CN", "subjectFound": false },
-    "expected": { "status": 400, "error": "科目不存在", "importCalled": false }
+    "input": {
+      "authenticated": true,
+      "datasetId": "TAL_SCQ5K_CN",
+      "subjectFound": false
+    },
+    "expected": {
+      "status": 400,
+      "error": "科目不存在",
+      "importCalled": false
+    }
   },
   {
     "id": "PC-IMPORT-004",
     "module": "题包导入 API",
     "language": "TypeScript",
     "level": "集成",
-    "tech": "合规门禁",
-    "description": "Ape210K 应被许可门禁拒绝",
+    "tech": "正常值",
+    "description": "Ape210K 授权已确认，应允许导入正式题库",
     "input": {
       "authenticated": true,
       "datasetId": "APE210K",
       "subjectFound": true,
-      "parsedRecords": [{ "q": "1+1=?" }],
-      "importError": "数据集 Ape210K 仅允许内部评测，禁止导入正式题库"
+      "parsedRecords": [
+        {
+          "q": "1+1=?"
+        }
+      ],
+      "importResult": {
+        "imported": 1
+      }
     },
-    "expected": { "status": 400, "error": "数据集 Ape210K 仅允许内部评测，禁止导入正式题库" }
+    "expected": {
+      "status": 200,
+      "imported": 1,
+      "importCalled": true
+    }
   },
   {
     "id": "PC-IMPORT-005",
@@ -136,7 +233,10 @@
       "subjectFound": true,
       "parseError": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON"
     },
-    "expected": { "status": 400, "error": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON" }
+    "expected": {
+      "status": 400,
+      "error": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON"
+    }
   },
   {
     "id": "PC-IMPORT-006",
@@ -151,6 +251,10 @@
       "subjectFound": true,
       "parsedRecords": []
     },
-    "expected": { "status": 400, "error": "不支持的数据集: UNKNOWN_DATASET", "importCalled": false }
+    "expected": {
+      "status": 400,
+      "error": "不支持的数据集: UNKNOWN_DATASET",
+      "importCalled": false
+    }
   }
 ]

@@ -22,7 +22,7 @@ const DEFAULT_DATASET_LIMIT = 200;
 const DATASET_OPTIONS = [
   { value: "TAL_SCQ5K_CN", label: "TAL-SCQ5K-CN（MIT，可导入）" },
   { value: "CMATH", label: "CMATH（CC BY 4.0，可导入）" },
-  { value: "APE210K", label: "Ape210K（仅内部评测，正式导入会被拒绝）" },
+  { value: "APE210K", label: "Ape210K（授权已确认，可导入）" },
 ];
 
 /** 题包导入结果 */
@@ -130,7 +130,7 @@ export default function DatasetImportCard() {
           开源题包导入
         </CardTitle>
         <CardDescription>
-          支持 TAL-SCQ5K-CN / CMATH；导入题进入待审核队列，Ape210K 会被许可门禁拒绝
+          支持 TAL-SCQ5K-CN / CMATH / Ape210K（授权已确认）；导入题进入待审核队列
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

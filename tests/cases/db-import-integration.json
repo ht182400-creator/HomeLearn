@@ -52,9 +52,14 @@
     "language": "TypeScript",
     "level": "集成",
     "tech": "异常场景",
-    "description": "Ape210K 合规门禁应阻止任何正式题目写入",
-    "input": { "datasetId": "APE210K", "count": 0 },
-    "expected": { "count": 0 }
+    "description": "Ape210K 授权已确认，导入应写入正式题库",
+    "input": {
+      "datasetId": "APE210K",
+      "count": 200
+    },
+    "expected": {
+      "count": 200
+    }
   },
   {
     "id": "DB-004",
@@ -63,8 +68,14 @@
     "level": "集成",
     "tech": "状态转换",
     "description": "TAL 同文件重跑应命中幂等去重而非重复写入",
-    "input": { "datasetId": "TAL_SCQ5K_CN", "rerun": true },
-    "expected": { "imported": 0, "existing": 200 }
+    "input": {
+      "datasetId": "TAL_SCQ5K_CN",
+      "rerun": true
+    },
+    "expected": {
+      "imported": 0,
+      "existing": 200
+    }
   },
   {
     "id": "DB-005",
@@ -77,6 +88,9 @@
       "sourceKey": "TAL_SCQ5K_CN:c9a5b99bd27f4bccb633cfd24ce74123",
       "analysisApply": true
     },
-    "expected": { "verifiedBy": "auto", "needsReview": false }
+    "expected": {
+      "verifiedBy": "auto",
+      "needsReview": false
+    }
   }
 ]

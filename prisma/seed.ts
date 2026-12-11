@@ -4,7 +4,7 @@
  * 用法：
  *   npm run db:import:tal -- <数据集文件路径>
  *   npm run db:import -- --dataset CMATH <数据集文件路径>
- *   npm run db:import -- --dataset APE210K <数据集文件路径>（仅内部评测，正式导入会被许可校验拒绝）
+ *   npm run db:import -- --dataset APE210K <数据集文件路径>（授权已由使用者确认，正式导入放行）
  * 或设置 IMPORT_DATASET_ID + DATASET_PATH 环境变量后执行 npm run db:import。
  *
  * 支持 JSON 数组或 JSONL 文件；默认数据集为 TAL-SCQ5K-CN，保持旧命令兼容。

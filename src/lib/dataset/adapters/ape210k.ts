@@ -16,8 +16,8 @@ const QUESTION_TYPE = 'CALCULATION';
 const DEFAULT_DIFFICULTY = 3;
 /** 数据集来源页 */
 const SOURCE_URL = 'https://github.com/Chenny0808/ape210k';
-/** 数据许可口径 */
-const LICENSE_NOTE = 'UNCONFIRMED';
+/** 数据许可口径：使用者已确认授权，与 src/lib/dataset/registry.ts 保持一致 */
+const LICENSE_NOTE = 'USER_CONFIRMED';
 
 /** 原始记录（官方字段 + 社区别名） */
 interface RawApeRecord {

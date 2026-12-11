@@ -15,7 +15,7 @@
 - 👨‍👩‍👧 **家长深度参与** - 家长可手写讲解、录制视频
 - 🔒 **数据完全私有** - 部署在本地，数据不出家门
 - 🌐 **多专项学科支持** - 数学公式、几何画板、英语语音评测、文言文注音
-- 📥 **开源题库导入** - TAL-SCQ5K-CN / CMATH 可入库，Ape210K 仅内部评测
+- 📥 **开源题库导入** - TAL-SCQ5K-CN / CMATH / Ape210K 可入库（Ape210K 授权已由使用者确认）
 - 📄 **扫描 PDF 导入** - 文本层为空时自动调用本地开源 PaddleOCR，并按题保留 PDF 原图区域，减少图形被识别成文字的错误
 - 💰 **零成本启动** - 使用免费 AI API，家庭使用零成本
 
@@ -138,7 +138,7 @@ HomeLearn/
 | 认证 | NextAuth.js v4 + 签名 child_session |
 | AI 能力 | DeepSeek / 通义千问 / 智谱GLM，网关支持容错状态机；可选 Ollama/vLLM 本地模型（默认关闭） |
 | 动态讲解 | SVG + KaTeX + Web Speech API（暂不引入 three.js） |
-| 开源题库 | TAL-SCQ5K-CN / CMATH 可导入；Ape210K 仅内部评测 |
+| 开源题库 | TAL-SCQ5K-CN / CMATH / Ape210K 可导入（Ape210K 授权已由使用者确认） |
 | 测试 | Vitest + V8 覆盖率 + Playwright E2E |
 | 语音评测 | 微软 Azure |
 | 文件存储 | MinIO (S3 兼容) |
@@ -153,7 +153,7 @@ HomeLearn/
 >
 > 📊 **三个数据集使用指南**：[TAL / CMATH / Ape210K 在 App 中的使用指南](Doc/17_三个开源数据集在App中的使用指南_2026-12-08.md) —— 真实文件结构、字段映射、导入命令、优缺点、使用范围与兼容性对照。
 >
-> 📥 **开源题库导入**：`npm run db:import:tal -- <路径>` 保持兼容；通用命令为 `npm run db:import -- --dataset CMATH <路径>`（也支持 `--dataset TAL_SCQ5K_CN`）。可选环境变量：`IMPORT_LIMIT`、`IMPORT_BATCH_SIZE`、`IMPORT_DATASET_ID`、`DATASET_PATH`、`TAL_SCQ5K_PATH`、`SEED_USER_EMAIL`；导入题默认 `DRAFT` / `PENDING`。Ape210K 数据许可未声明，仅内部评测，正式导入会被拒绝。合成样本见 `tests/fixtures/`；真实数据已执行 TAL 200 题冒烟写库与 CMATH 600 题正式写库，Ape210K 合规拒绝写库，数据库读写验证 5/5 通过。题包去重按当前登录用户隔离，避免 CLI 预导入的数据让页面导入误判为“已存在”。
+> 📥 **开源题库导入**：`npm run db:import:tal -- <路径>` 保持兼容；通用命令为 `npm run db:import -- --dataset CMATH <路径>`（也支持 `--dataset TAL_SCQ5K_CN`）。可选环境变量：`IMPORT_LIMIT`、`IMPORT_BATCH_SIZE`、`IMPORT_DATASET_ID`、`DATASET_PATH`、`TAL_SCQ5K_PATH`、`SEED_USER_EMAIL`；导入题默认 `DRAFT` / `PENDING`。Ape210K 数据许可未在仓库声明，但使用者已确认授权允许，正式导入已放行（license 标记为 USER_CONFIRMED）。合成样本见 `tests/fixtures/`；真实数据已执行 TAL 200 题冒烟写库与 CMATH 600 题正式写库，Ape210K 已放行写库，数据库读写验证通过。题包去重按当前登录用户隔离，避免 CLI 预导入的数据让页面导入误判为“已存在”。
 >
 > 🧠 **本地模型**：在 `.env` 中设置 `LOCAL_LLM_ENABLED="true"` 后按 `.env.example` 调整 `LOCAL_LLM_BASE_URL`、`LOCAL_LLM_MODEL`、`LOCAL_LLM_API_KEY`、`LOCAL_LLM_TIMEOUT_MS`；`LOCAL_LLM_MODEL` 必须与 `ollama list` 中的标签一致（例如只安装了 `qwen2.5:latest` 时不要配置 `qwen2.5:7b`），`start-app.bat` 会在启用本地模型时给出端口/CLI/标签提示，并停止旧的 `ollama run` 会话后在脚本顶部 `OLLAMA_RUN_DIR` 指定目录重启，重启后确认失败会在窗口提示手动启动命令（不启动/停止 `ollama serve`、不下载模型）；未开启时完全不注册本地适配器。本地失败或超时自动回退云端，因此本地模型不可用通常不会导致应用启动失败；调用账本不记录学生请求正文，本仓库未下载或部署真实模型。
 >

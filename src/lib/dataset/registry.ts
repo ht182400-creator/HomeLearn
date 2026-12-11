@@ -17,6 +17,8 @@ const LICENSE_CC_BY = 'CC BY 4.0';
 const LICENSE_CC_BY_NC_SA = 'CC BY-NC-SA-4.0';
 /** 许可口径待确认 */
 const LICENSE_UNCONFIRMED = 'UNCONFIRMED';
+/** 数据集授权已由使用者确认允许进入正式题库（具体许可条款未在仓库声明） */
+const LICENSE_USER_CONFIRMED = 'USER_CONFIRMED';
 
 /** 已知数据集来源 */
 export const DATASET_SOURCES = {
@@ -32,11 +34,11 @@ export const DATASET_SOURCES = {
   APE210K: {
     id: 'APE210K',
     name: 'Ape210K',
-    license: LICENSE_UNCONFIRMED,
-    allowCommercial: false,
-    internalOnly: true,
+    license: LICENSE_USER_CONFIRMED,
+    allowCommercial: true,
+    internalOnly: false,
     sourceUrl: 'https://github.com/Chenny0808/ape210k',
-    note: '代码沿用 OpenNMT-py/MIT，数据集本身未声明许可；仅内部评测，商用前需向作者确认',
+    note: '数据集本身未公开声明许可；使用者已确认授权允许，放行正式题库导入（未公开声明的许可证不作推断）',
   },
   CMATH: {
     id: 'CMATH',

@@ -10,11 +10,26 @@
       "record": {
         "queId": "q-001",
         "problem": "若 x^2 - 5x + 6 = 0，则 x 的和是多少？",
-        "answer_option_list": [[{ "aoVal": "A", "content": "3" }, { "aoVal": "B", "content": "5" }]],
-        "answer_analysis": ["由韦达定理可知两根之和为 5。"],
+        "answer_option_list": [
+          [
+            {
+              "aoVal": "A",
+              "content": "3"
+            },
+            {
+              "aoVal": "B",
+              "content": "5"
+            }
+          ]
+        ],
+        "answer_analysis": [
+          "由韦达定理可知两根之和为 5。"
+        ],
         "answer_value": "B",
         "difficulty": "2",
-        "knowledge_point_routes": ["初中->方程->韦达定理"]
+        "knowledge_point_routes": [
+          "初中->方程->韦达定理"
+        ]
       }
     },
     "expected": {
@@ -35,9 +50,14 @@
     "tech": "边界值",
     "description": "缺少题干的记录应跳过",
     "input": {
-      "record": { "queId": "q-002", "answer_value": "A" }
+      "record": {
+        "queId": "q-002",
+        "answer_value": "A"
+      }
     },
-    "expected": { "valid": false }
+    "expected": {
+      "valid": false
+    }
   },
   {
     "id": "DATA-003",
@@ -47,9 +67,14 @@
     "tech": "边界值",
     "description": "缺少原始 ID 的记录应跳过",
     "input": {
-      "record": { "problem": "题目", "answer_value": "A" }
+      "record": {
+        "problem": "题目",
+        "answer_value": "A"
+      }
     },
-    "expected": { "valid": false }
+    "expected": {
+      "valid": false
+    }
   },
   {
     "id": "DATA-004",
@@ -67,7 +92,10 @@
         "difficulty": "unknown"
       }
     },
-    "expected": { "valid": true, "difficulty": 3 }
+    "expected": {
+      "valid": true,
+      "difficulty": 3
+    }
   },
   {
     "id": "DATA-005",
@@ -84,7 +112,10 @@
         "difficulty": 99
       }
     },
-    "expected": { "valid": true, "difficulty": 5 }
+    "expected": {
+      "valid": true,
+      "difficulty": 5
+    }
   },
   {
     "id": "DATA-006",
@@ -98,7 +129,9 @@
         "qid": "q-006",
         "problem": "<script>alert(1)</script>",
         "answer_value": "A",
-        "answer_analysis": ["<b>解析</b>"]
+        "answer_analysis": [
+          "<b>解析</b>"
+        ]
       }
     },
     "expected": {
@@ -115,8 +148,14 @@
     "level": "单元",
     "tech": "等价类",
     "description": "TAL-SCQ5K-CN 应标记为可商用",
-    "input": { "datasetSourceId": "TAL_SCQ5K_CN" },
-    "expected": { "license": "MIT", "allowCommercial": true, "internalOnly": false }
+    "input": {
+      "datasetSourceId": "TAL_SCQ5K_CN"
+    },
+    "expected": {
+      "license": "MIT",
+      "allowCommercial": true,
+      "internalOnly": false
+    }
   },
   {
     "id": "DATA-008",
@@ -125,8 +164,12 @@
     "level": "单元",
     "tech": "负面测试",
     "description": "NC 数据集禁止导入正式题库",
-    "input": { "datasetSourceId": "C_EVAL" },
-    "expected": { "error": "禁止导入正式题库" }
+    "input": {
+      "datasetSourceId": "C_EVAL"
+    },
+    "expected": {
+      "error": "禁止导入正式题库"
+    }
   },
   {
     "id": "DATA-009",
@@ -135,8 +178,12 @@
     "level": "单元",
     "tech": "错误推测",
     "description": "未知数据集来源应拒绝",
-    "input": { "datasetSourceId": "UNKNOWN_DATASET" },
-    "expected": { "error": "未知数据集来源" }
+    "input": {
+      "datasetSourceId": "UNKNOWN_DATASET"
+    },
+    "expected": {
+      "error": "未知数据集来源"
+    }
   },
   {
     "id": "DATA-010",
@@ -149,12 +196,30 @@
       "datasetSourceId": "TAL_SCQ5K_CN",
       "limit": 3,
       "batchSize": 2,
-      "existingKeys": ["TAL_SCQ5K_CN:q-002"],
+      "existingKeys": [
+        "TAL_SCQ5K_CN:q-002"
+      ],
       "rawRecords": [
-        { "qid": "q-001", "problem": "题一", "answer_value": "A" },
-        { "qid": "q-001", "problem": "题一重复", "answer_value": "A" },
-        { "qid": "q-002", "problem": "题二", "answer_value": "B" },
-        { "qid": "q-003", "problem": "题三超限", "answer_value": "C" }
+        {
+          "qid": "q-001",
+          "problem": "题一",
+          "answer_value": "A"
+        },
+        {
+          "qid": "q-001",
+          "problem": "题一重复",
+          "answer_value": "A"
+        },
+        {
+          "qid": "q-002",
+          "problem": "题二",
+          "answer_value": "B"
+        },
+        {
+          "qid": "q-003",
+          "problem": "题三超限",
+          "answer_value": "C"
+        }
       ]
     },
     "expected": {
@@ -178,10 +243,18 @@
       "datasetSourceId": "TAL_SCQ5K_CN",
       "createFails": true,
       "rawRecords": [
-        { "qid": "q-011", "problem": "题目", "answer_value": "A" }
+        {
+          "qid": "q-011",
+          "problem": "题目",
+          "answer_value": "A"
+        }
       ]
     },
-    "expected": { "imported": 0, "batches": 1, "errorContains": "批量写入失败" }
+    "expected": {
+      "imported": 0,
+      "batches": 1,
+      "errorContains": "批量写入失败"
+    }
   },
   {
     "id": "DATA-012",
@@ -193,9 +266,17 @@
     "input": {
       "datasetSourceId": "TAL_SCQ5K_CN",
       "adapterThrows": true,
-      "rawRecords": [{ "qid": "q-012" }]
+      "rawRecords": [
+        {
+          "qid": "q-012"
+        }
+      ]
     },
-    "expected": { "normalized": 0, "errors": 1, "errorContains": "adapter boom" }
+    "expected": {
+      "normalized": 0,
+      "errors": 1,
+      "errorContains": "adapter boom"
+    }
   },
   {
     "id": "DATA-013",
@@ -206,12 +287,23 @@
     "description": "全部题目已存在时不应写库",
     "input": {
       "datasetSourceId": "TAL_SCQ5K_CN",
-      "existingKeys": ["TAL_SCQ5K_CN:q-013"],
+      "existingKeys": [
+        "TAL_SCQ5K_CN:q-013"
+      ],
       "rawRecords": [
-        { "qid": "q-013", "problem": "题目", "answer_value": "A" }
+        {
+          "qid": "q-013",
+          "problem": "题目",
+          "answer_value": "A"
+        }
       ]
     },
-    "expected": { "normalized": 1, "existing": 1, "imported": 0, "batches": 0 }
+    "expected": {
+      "normalized": 1,
+      "existing": 1,
+      "imported": 0,
+      "batches": 0
+    }
   },
   {
     "id": "DATA-014",
@@ -220,8 +312,12 @@
     "level": "单元",
     "tech": "边界值",
     "description": "非对象原始记录应被适配器跳过",
-    "input": { "record": null },
-    "expected": { "valid": false }
+    "input": {
+      "record": null
+    },
+    "expected": {
+      "valid": false
+    }
   },
   {
     "id": "DATA-015",
@@ -235,7 +331,9 @@
       "batchSize": 0,
       "rawRecords": []
     },
-    "expected": { "error": "batchSize 必须是正整数" }
+    "expected": {
+      "error": "batchSize 必须是正整数"
+    }
   },
   {
     "id": "DATA-016",
@@ -257,7 +355,7 @@
       "sourceKey": "APE210K:254761",
       "type": "CALCULATION",
       "difficulty": 3,
-      "license": "UNCONFIRMED",
+      "license": "USER_CONFIRMED",
       "contentContains": "小王要将150千克",
       "answerContains": "450",
       "analysisContains": "解题方程"
@@ -283,7 +381,7 @@
       "sourceKey": "APE210K:325488",
       "type": "CALCULATION",
       "difficulty": 3,
-      "license": "UNCONFIRMED",
+      "license": "USER_CONFIRMED",
       "contentContains": "圆形花坛",
       "answerContains": "28.26",
       "analysisContains": "3.14"
@@ -296,21 +394,37 @@
     "level": "单元",
     "tech": "边界值",
     "description": "Ape210K 缺少题干应返回 null",
-    "input": { "record": { "id": "bad", "ans": "1" } },
-    "expected": { "valid": false }
+    "input": {
+      "record": {
+        "id": "bad",
+        "ans": "1"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
   },
   {
     "id": "DATA-019",
     "module": "开源题库导入",
     "language": "TypeScript",
     "level": "集成",
-    "tech": "负面测试",
-    "description": "Ape210K 数据许可未明确，禁止导入正式题库",
+    "tech": "正常值",
+    "description": "Ape210K 授权已确认，应放行正式题库导入",
     "input": {
       "datasetSourceId": "APE210K",
-      "rawRecords": [{ "id": "254761", "original_text": "题目", "ans": "450" }]
+      "rawRecords": [
+        {
+          "id": "254761",
+          "original_text": "题目",
+          "ans": "450"
+        }
+      ]
     },
-    "expected": { "error": "禁止导入正式题库" }
+    "expected": {
+      "imported": 1,
+      "license": "USER_CONFIRMED"
+    }
   },
   {
     "id": "DATA-020",
@@ -374,8 +488,15 @@
     "level": "单元",
     "tech": "异常场景",
     "description": "CMATH 缺少答案应返回 null",
-    "input": { "record": { "grade": 2, "question": "一道题" } },
-    "expected": { "valid": false }
+    "input": {
+      "record": {
+        "grade": 2,
+        "question": "一道题"
+      }
+    },
+    "expected": {
+      "valid": false
+    }
   },
   {
     "id": "DATA-023",
@@ -423,7 +544,10 @@
       "filePath": "train.ape.json",
       "content": "{\"id\":\"1\",\"original_text\":\"题一\",\"ans\":\"1\"}\n{\"id\":\"2\",\"original_text\":\"题二\",\"ans\":\"2\"}"
     },
-    "expected": { "count": 2, "firstId": "1" }
+    "expected": {
+      "count": 2,
+      "firstId": "1"
+    }
   },
   {
     "id": "DATA-025",
@@ -432,8 +556,14 @@
     "level": "单元",
     "tech": "正常值",
     "description": "标准 JSON 数组应能解析",
-    "input": { "filePath": "dataset.json", "content": "[{\"id\":\"a\"},{\"id\":\"b\"}]" },
-    "expected": { "count": 2, "firstId": "a" }
+    "input": {
+      "filePath": "dataset.json",
+      "content": "[{\"id\":\"a\"},{\"id\":\"b\"}]"
+    },
+    "expected": {
+      "count": 2,
+      "firstId": "a"
+    }
   },
   {
     "id": "DATA-026",
@@ -442,8 +572,14 @@
     "level": "单元",
     "tech": "等价类",
     "description": "包含 data 数组的对象应能解析",
-    "input": { "filePath": "dataset.json", "content": "{\"data\":[{\"id\":\"w\"}]}" },
-    "expected": { "count": 1, "firstId": "w" }
+    "input": {
+      "filePath": "dataset.json",
+      "content": "{\"data\":[{\"id\":\"w\"}]}"
+    },
+    "expected": {
+      "count": 1,
+      "firstId": "w"
+    }
   },
   {
     "id": "DATA-027",
@@ -452,8 +588,13 @@
     "level": "单元",
     "tech": "异常场景",
     "description": "非法文件内容应返回友好错误",
-    "input": { "filePath": "dataset.json", "content": "not-json" },
-    "expected": { "error": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON" }
+    "input": {
+      "filePath": "dataset.json",
+      "content": "not-json"
+    },
+    "expected": {
+      "error": "数据集文件必须是 JSON 数组、包含 data 数组的对象，或逐行 JSON"
+    }
   },
   {
     "id": "DATA-028",
@@ -497,11 +638,26 @@
         {
           "queId": "q-isolation-001",
           "problem": "若 x^2 - 5x + 6 = 0，则 x 的和是多少？",
-          "answer_option_list": [[{ "aoVal": "A", "content": "3" }, { "aoVal": "B", "content": "5" }]],
-          "answer_analysis": ["由韦达定理可知两根之和为 5。"],
+          "answer_option_list": [
+            [
+              {
+                "aoVal": "A",
+                "content": "3"
+              },
+              {
+                "aoVal": "B",
+                "content": "5"
+              }
+            ]
+          ],
+          "answer_analysis": [
+            "由韦达定理可知两根之和为 5。"
+          ],
           "answer_value": "B",
           "difficulty": "2",
-          "knowledge_point_routes": ["初中->方程->韦达定理"]
+          "knowledge_point_routes": [
+            "初中->方程->韦达定理"
+          ]
         }
       ]
     },

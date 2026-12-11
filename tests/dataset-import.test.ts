@@ -285,16 +285,19 @@ describe('开源题库导入', () => {
         }
 
         case 'DATA-019': {
-          await expect(
-            importDataset({
-              datasetSourceId: expectString(input.datasetSourceId),
-              adapter: ape210kAdapter,
-              rawRecords: input.rawRecords ?? [],
-              userId: 'user-test',
-              subjectId: 'subject-test',
-              repository: createFakeRepository(),
-            })
-          ).rejects.toThrow(expectString(expected.error));
+          // 授权已确认：Ape210K 应通过合规门禁并正常导入
+          const repository = createFakeRepository();
+          const result = await importDataset({
+            datasetSourceId: expectString(input.datasetSourceId),
+            adapter: ape210kAdapter,
+            rawRecords: input.rawRecords ?? [],
+            userId: 'user-test',
+            subjectId: 'subject-test',
+            repository,
+          });
+          expect(result.imported).toBe(expectNumber(expected.imported));
+          expect(result.errors).toHaveLength(0);
+          expect(repository.createdBatches[0][0].metadata.license).toBe(expectString(expected.license));
           break;
         }
 
