@@ -1,0 +1,101 @@
+[
+  {
+    "id": "QWEN-001",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/集成",
+    "tech": "环境可用性检查",
+    "description": "Ollama 服务在线且目标模型 qwen2.5:7b 已安装",
+    "input": { "url": "http://127.0.0.1:11434/api/tags", "model": "qwen2.5:7b" },
+    "expected": { "serviceReachable": true, "modelInstalled": true }
+  },
+  {
+    "id": "QWEN-002",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/集成",
+    "tech": "正常值",
+    "description": "启用本地适配器后 AI 网关请求命中 local provider 并返回非空内容",
+    "input": {
+      "env": {
+        "LOCAL_LLM_ENABLED": "true",
+        "LOCAL_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+        "LOCAL_LLM_MODEL": "qwen2.5:7b"
+      },
+      "messages": [{ "role": "user", "content": "只回复两个字：你好" }]
+    },
+    "expected": { "adapter": "Local OpenAI-compatible", "contentNonEmpty": true, "noCloudKey": true }
+  },
+  {
+    "id": "QWEN-003",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/故障注入",
+    "tech": "错误推测",
+    "description": "本地服务不可达时网关不白屏，按策略回退或返回明确错误",
+    "input": {
+      "env": {
+        "LOCAL_LLM_ENABLED": "true",
+        "LOCAL_LLM_BASE_URL": "http://127.0.0.1:19999/v1",
+        "LOCAL_LLM_TIMEOUT_MS": "3000"
+      },
+      "messages": [{ "role": "user", "content": "测试故障注入" }]
+    },
+    "expected": { "noHang": true, "clearErrorOrFallback": true }
+  },
+  {
+    "id": "QWEN-004",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/集成",
+    "tech": "配置边界",
+    "description": "RAG embedding 地址归一化：含 /v1 自动去除，真实 embedding 请求成功",
+    "input": {
+      "env": { "RAG_ENABLED": "true", "RAG_BASE_URL": "http://127.0.0.1:11434/v1" },
+      "text": "一元二次方程的求根公式"
+    },
+    "expected": { "baseURL": "http://127.0.0.1:11434", "embeddingDim": 768, "requestOk": true }
+  },
+  {
+    "id": "QWEN-005",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/配置边界",
+    "tech": "边界值",
+    "description": "LOCAL_LLM_BASE_URL 缺少或额外携带 /v1 时配置可解析且 RAG 地址归一化一致",
+    "input": {
+      "missingV1": "http://127.0.0.1:11434",
+      "extraV1": "http://127.0.0.1:11434/v1/"
+    },
+    "expected": {
+      "missingV1Raw": "http://127.0.0.1:11434",
+      "extraV1Raw": "http://127.0.0.1:11434/v1/",
+      "ragNormalizedBoth": "http://127.0.0.1:11434"
+    }
+  },
+  {
+    "id": "QWEN-006",
+    "module": "本地模型专项",
+    "language": "TypeScript",
+    "level": "专项/质量评估",
+    "tech": "人工质量评估",
+    "description": "qwen2.5:7b 对数学题与语文题各回答一条，输出可解析、无敏感信息、不过度虚构",
+    "input": {
+      "env": {
+        "LOCAL_LLM_ENABLED": "true",
+        "LOCAL_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+        "LOCAL_LLM_MODEL": "qwen2.5:7b"
+      },
+      "questions": [
+        { "subject": "数学", "content": "计算 12 × 15 = ?，只给出数字答案" },
+        { "subject": "语文", "content": "“床前明月光”的下一句是什么？只给出诗句" }
+      ]
+    },
+    "expected": {
+      "mathContains": "180",
+      "chinesePoemContains": "疑是地上霜",
+      "noSensitiveInfo": true,
+      "contentNonEmpty": true
+    }
+  }
+]
